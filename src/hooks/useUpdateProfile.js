@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { updateMyProfile } from "@/services/profile.service";
+import { updateMyProfile } from "@/services/profileService";
 
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
