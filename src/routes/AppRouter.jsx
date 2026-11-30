@@ -1,50 +1,49 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 
-import LoginPage from "@/pages/LoginPage";
-import DashboardLayout from "@/layouts/DashboardLayout";
 import { dashboardModules } from "@/config/dashboardModules";
+import DashboardLayout from "@/layouts/DashboardLayout";
+import LoginPage from "@/pages/LoginPage";
+import SignupPage from "@/pages/SignupPage";
 
-import ProtectedRoute from "./ProtectedRoute";
 import GuestRoute from "./GuestRoute";
 import ModuleGuard from "./ModuleGuard";
+import ProtectedRoute from "./ProtectedRoute";
+
+function renderModuleRoute(module) {
+  const { id, path, component: Page } = module;
+
+  const element = (
+    <ModuleGuard module={module}>
+      <Page />
+    </ModuleGuard>
+  );
+
+  if (path === "") {
+    return <Route key={id} index element={element} />;
+  }
+
+  return <Route key={id} path={path} element={element} />;
+}
 
 export default function AppRouter() {
   return (
     <Routes>
-      {/* Guest Routes */}
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
       </Route>
 
-      {/* Protected Routes */}
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardLayout />}>
-          {dashboardModules.map((module) => {
-            const Component = module.component;
-
-            const element = (
-              <ModuleGuard module={module}>
-                <Component />
-              </ModuleGuard>
-            );
-
-            return module.path === "" ? (
-              <Route key={module.id} index element={element} />
-            ) : (
-              <Route key={module.id} path={module.path} element={element} />
-            );
-          })}
+          {dashboardModules.map(renderModuleRoute)}
 
           <Route path="forbidden" element={<h1>403 - Access Denied</h1>} />
-
           <Route path="*" element={<h1>404 - Module Not Found</h1>} />
         </Route>
       </Route>
 
-      {/* Default Route */}
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
-
-      {/* Not Found */}
       <Route path="*" element={<h1>404 - Page Not Found</h1>} />
     </Routes>
   );

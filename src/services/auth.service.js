@@ -5,3 +5,13 @@ export async function loginUser(credentials) {
 
   return data.data.user;
 }
+
+export async function signupDeveloper({ name, email, password }) {
+  const { data } = await api.post("/auth/signup", {
+    name: name.trim(),
+    email: email.trim(),
+    password,
+  });
+
+  return data;
+}

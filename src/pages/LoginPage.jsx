@@ -1,9 +1,8 @@
 import { useState } from "react";
 import axios from "axios";
+import { Link, useLocation } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Card,
   CardContent,
@@ -11,13 +10,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useLogin } from "@/hooks/useLogin";
-
-const INITIAL_FORM_STATE = {
-  email: "",
-  password: "",
-};
 
 function getLoginError(error) {
   if (axios.isAxiosError(error)) {
@@ -30,7 +25,13 @@ function getLoginError(error) {
 }
 
 export default function LoginPage() {
-  const [formData, setFormData] = useState(INITIAL_FORM_STATE);
+  const { state } = useLocation();
+  const signupComplete = state?.signupComplete === true;
+
+  const [formData, setFormData] = useState(() => ({
+    email: signupComplete ? (state.email ?? "") : "",
+    password: "",
+  }));
 
   const { mutate: login, isPending, isError, error, reset } = useLogin();
 
@@ -42,14 +43,11 @@ export default function LoginPage() {
       [name]: value,
     }));
 
-    if (isError) {
-      reset();
-    }
+    if (isError) reset();
   }
 
   function handleSubmit(event) {
     event.preventDefault();
-
     if (isPending) return;
 
     login({
@@ -65,11 +63,19 @@ export default function LoginPage() {
           <CardTitle className="text-3xl font-bold text-indigo-950">
             SkillHub
           </CardTitle>
-
           <CardDescription>Sign in to access your workspace</CardDescription>
         </CardHeader>
 
         <CardContent>
+          {signupComplete && (
+            <p
+              role="status"
+              className="mb-5 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800"
+            >
+              Account created. Sign in with your password to continue.
+            </p>
+          )}
+
           <form
             onSubmit={handleSubmit}
             className="space-y-5"
@@ -77,7 +83,6 @@ export default function LoginPage() {
           >
             <div className="space-y-2">
               <Label htmlFor="email">Email address</Label>
-
               <Input
                 id="email"
                 name="email"
@@ -93,7 +98,6 @@ export default function LoginPage() {
 
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-
               <Input
                 id="password"
                 name="password"
@@ -120,6 +124,16 @@ export default function LoginPage() {
               {isPending ? "Signing in..." : "Sign in"}
             </Button>
           </form>
+
+          <p className="mt-5 text-center text-sm text-slate-600">
+            New to SkillHub?{" "}
+            <Link
+              to="/signup"
+              className="font-medium text-indigo-700 underline underline-offset-4"
+            >
+              Create account
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </main>
