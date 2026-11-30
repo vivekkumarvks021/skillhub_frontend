@@ -1,0 +1,45 @@
+import { lazy } from "react";
+import { ROLES } from "@/constants/roles";
+
+const OverviewPage = lazy(
+  () => import("@/features/dashboard/pages/OverviewPage"),
+);
+
+const ProfilePage = lazy(() => import("@/features/profile/pages/ProfilePage"));
+
+const UsersPage = lazy(() => import("@/features/admin/pages/UsersPage"));
+
+const ProjectsPage = lazy(
+  () => import("@/features/developer/pages/ProjectsPage"),
+);
+
+export const dashboardModules = [
+  {
+    id: "overview",
+    path: "",
+    label: "Overview",
+    roles: [ROLES.ADMIN, ROLES.DEVELOPER],
+    component: OverviewPage,
+  },
+  {
+    id: "profile",
+    path: "profile",
+    label: "Profile",
+    roles: [ROLES.ADMIN, ROLES.DEVELOPER],
+    component: ProfilePage,
+  },
+  {
+    id: "users",
+    path: "users",
+    label: "Manage Users",
+    roles: [ROLES.ADMIN],
+    component: UsersPage,
+  },
+  {
+    id: "projects",
+    path: "projects",
+    label: "My Projects",
+    roles: [ROLES.DEVELOPER],
+    component: ProjectsPage,
+  },
+];
