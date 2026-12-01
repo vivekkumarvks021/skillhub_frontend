@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useMarketplaceProduct } from "@/hooks/useMarketplaceProduct";
+import { useAddToCart } from "@/hooks/useAddToCart";
 
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -96,8 +97,14 @@ function PurchaseActions({ product, onAddToCart, onBuyNow }) {
   );
 }
 
-export default function ProductDetailsPage({ onAddToCart, onBuyNow }) {
+export default function ProductDetailsPage({ onBuyNow }) {
   const { productId } = useParams();
+  const { mutateAsync: addToCart } = useAddToCart();
+
+  function handleAddToCart(product) {
+    return addToCart({ productId: product.id, quantity: 1 });
+  }
+
   const {
     data: product,
     error,
@@ -180,7 +187,7 @@ export default function ProductDetailsPage({ onAddToCart, onBuyNow }) {
               <PurchaseActions
                 key={productId}
                 product={product}
-                onAddToCart={onAddToCart}
+                onAddToCart={handleAddToCart}
                 onBuyNow={onBuyNow}
               />
 

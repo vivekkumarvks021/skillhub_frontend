@@ -8,6 +8,7 @@ import ProductDetailsPage from "@/pages/ProductDetailsPage";
 import GuestRoute from "./GuestRoute";
 import ModuleGuard from "./ModuleGuard";
 import ProtectedRoute from "./ProtectedRoute";
+import CheckoutPage from "@/pages/CheckoutPage";
 
 function renderModuleRoute(module) {
   const { id, path, component: Page } = module;
@@ -29,6 +30,8 @@ const marketplaceModule = dashboardModules.find(
   (module) => module.path === "marketplace",
 );
 
+const cartModule = dashboardModules.find((module) => module.id === "cart");
+
 export default function AppRouter() {
   return (
     <Routes>
@@ -42,6 +45,15 @@ export default function AppRouter() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardLayout />}>
           {dashboardModules.map(renderModuleRoute)}
+
+          <Route
+            path="checkout"
+            element={
+              <ModuleGuard module={cartModule}>
+                <CheckoutPage />
+              </ModuleGuard>
+            }
+          />
 
           <Route
             path="marketplace/:productId"

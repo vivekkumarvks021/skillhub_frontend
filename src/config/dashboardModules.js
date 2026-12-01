@@ -14,6 +14,7 @@ const AdminUserPage = lazy(() => import("@/pages/AdminUsersPage"));
 const AdminCategoriesPage = lazy(() => import("@/pages/AdminCategoriesPage"));
 const AdminProductsPage = lazy(() => import("@/pages/AdminProductsPage"));
 const MarketplacePage = lazy(() => import("@/pages/MarketplacePage"));
+const CartPage = lazy(() => import("@/pages/CartPage"));
 
 export const dashboardModules = [
   {
@@ -65,5 +66,12 @@ export const dashboardModules = [
     label: "Marketplace",
     roles: ["developer"],
     component: MarketplacePage,
+  },
+  {
+    id: "cart",
+    label: "My cart",
+    path: "cart",
+    roles: ["developer"],
+    component: CartPage,
   },
 ];
