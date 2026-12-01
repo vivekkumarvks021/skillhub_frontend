@@ -4,7 +4,7 @@ import { dashboardModules } from "@/config/dashboardModules";
 import DashboardLayout from "@/layouts/DashboardLayout";
 import LoginPage from "@/pages/LoginPage";
 import SignupPage from "@/pages/SignupPage";
-
+import ProductDetailsPage from "@/pages/ProductDetailsPage";
 import GuestRoute from "./GuestRoute";
 import ModuleGuard from "./ModuleGuard";
 import ProtectedRoute from "./ProtectedRoute";
@@ -25,6 +25,10 @@ function renderModuleRoute(module) {
   return <Route key={id} path={path} element={element} />;
 }
 
+const marketplaceModule = dashboardModules.find(
+  (module) => module.path === "marketplace",
+);
+
 export default function AppRouter() {
   return (
     <Routes>
@@ -38,6 +42,15 @@ export default function AppRouter() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardLayout />}>
           {dashboardModules.map(renderModuleRoute)}
+
+          <Route
+            path="marketplace/:productId"
+            element={
+              <ModuleGuard module={marketplaceModule}>
+                <ProductDetailsPage />
+              </ModuleGuard>
+            }
+          />
 
           <Route path="forbidden" element={<h1>403 - Access Denied</h1>} />
           <Route path="*" element={<h1>404 - Module Not Found</h1>} />
