@@ -9,6 +9,7 @@ import GuestRoute from "./GuestRoute";
 import ModuleGuard from "./ModuleGuard";
 import ProtectedRoute from "./ProtectedRoute";
 import CheckoutPage from "@/pages/CheckoutPage";
+import BuyNowCheckoutPage from "@/pages/BuyNowCheckoutPage";
 
 function renderModuleRoute(module) {
   const { id, path, component: Page } = module;
@@ -60,6 +61,15 @@ export default function AppRouter() {
             element={
               <ModuleGuard module={marketplaceModule}>
                 <ProductDetailsPage />
+              </ModuleGuard>
+            }
+          />
+
+          <Route
+            path="checkout/buy-now/:productId"
+            element={
+              <ModuleGuard module={marketplaceModule}>
+                <BuyNowCheckoutPage />
               </ModuleGuard>
             }
           />

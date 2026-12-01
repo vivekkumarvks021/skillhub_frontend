@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useMarketplaceProduct } from "@/hooks/useMarketplaceProduct";
@@ -100,9 +100,14 @@ function PurchaseActions({ product, onAddToCart, onBuyNow }) {
 export default function ProductDetailsPage({ onBuyNow }) {
   const { productId } = useParams();
   const { mutateAsync: addToCart } = useAddToCart();
+  const navigate = useNavigate();
 
   function handleAddToCart(product) {
     return addToCart({ productId: product.id, quantity: 1 });
+  }
+
+  function handleBuyNow(product) {
+    navigate(`/dashboard/checkout/buy-now/${encodeURIComponent(product.id)}`);
   }
 
   const {
@@ -188,7 +193,7 @@ export default function ProductDetailsPage({ onBuyNow }) {
                 key={productId}
                 product={product}
                 onAddToCart={handleAddToCart}
-                onBuyNow={onBuyNow}
+                onBuyNow={handleBuyNow}
               />
 
               {product.description?.trim() && (
