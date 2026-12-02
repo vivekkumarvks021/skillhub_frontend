@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useMarketplaceProduct } from "@/hooks/useMarketplaceProduct";
 import { useAddToCart } from "@/hooks/useAddToCart";
+import WishlistButton from "@/components/products/WishlistButton";
 
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -195,6 +196,8 @@ export default function ProductDetailsPage({ onBuyNow }) {
                 onAddToCart={handleAddToCart}
                 onBuyNow={handleBuyNow}
               />
+
+              <WishlistButton key={product.id} product={product} />
 
               {product.description?.trim() && (
                 <section className="space-y-2 border-t pt-5">

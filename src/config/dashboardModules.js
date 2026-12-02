@@ -16,6 +16,8 @@ const AdminProductsPage = lazy(() => import("@/pages/AdminProductsPage"));
 const MarketplacePage = lazy(() => import("@/pages/MarketplacePage"));
 const CartPage = lazy(() => import("@/pages/CartPage"));
 const MyOrdersPage = lazy(() => import("@/pages/MyOrdersPage"));
+const MyWishlistPage = lazy(() => import("@/pages/MyWishlistPage"));
+const AdminAnalyticsPage = lazy(() => import("@/pages/AdminAnalyticsPage"));
 
 export const dashboardModules = [
   {
@@ -50,14 +52,14 @@ export const dashboardModules = [
     id: "categories",
     path: "categories",
     label: "Categories",
-    roles: ["admin"],
+    roles: [ROLES.ADMIN],
     component: AdminCategoriesPage,
   },
   {
     id: "products",
     path: "products",
     label: "Products",
-    roles: ["admin"],
+    roles: [ROLES.ADMIN],
     component: AdminProductsPage,
   },
   // Existing marketplace entry
@@ -65,21 +67,35 @@ export const dashboardModules = [
     id: "marketplace",
     path: "marketplace",
     label: "Marketplace",
-    roles: ["developer"],
+    roles: [ROLES.DEVELOPER],
     component: MarketplacePage,
   },
   {
     id: "cart",
     label: "My cart",
     path: "cart",
-    roles: ["developer"],
+    roles: [ROLES.DEVELOPER],
     component: CartPage,
   },
   {
     id: "orders",
     label: "My orders",
     path: "orders",
-    roles: ["developer"],
+    roles: [ROLES.DEVELOPER, ROLES.ADMIN],
     component: MyOrdersPage,
+  },
+  {
+    id: "wishlist",
+    label: "My wishlist",
+    path: "wishlist",
+    roles: [ROLES.DEVELOPER],
+    component: MyWishlistPage,
+  },
+  {
+    id: "analytics",
+    label: "Analytics",
+    path: "analytics",
+    roles: [ROLES.ADMIN],
+    component: AdminAnalyticsPage,
   },
 ];

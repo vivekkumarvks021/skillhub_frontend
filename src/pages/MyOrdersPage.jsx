@@ -22,7 +22,7 @@ function formatPrice(paise) {
   return currency.format(paise / 100);
 }
 
-function OrderRow({ order }) {
+function OrderRow({ order, isAdmin }) {
   const [expanded, setExpanded] = useState(false);
   const placedAt = new Date(order.createdAt);
   const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
@@ -42,6 +42,19 @@ function OrderRow({ order }) {
             {orderDate.format(placedAt)}
           </time>
         </th>
+
+        {isAdmin && (
+          <td className="px-4 py-4">
+            <p className="font-medium text-slate-900">
+              {order.buyer?.name ?? "Deleted account"}
+            </p>
+            {order.buyer?.email && (
+              <p className="break-all text-xs text-slate-600">
+                {order.buyer.email}
+              </p>
+            )}
+          </td>
+        )}
 
         <td className="hidden whitespace-nowrap px-4 py-4 md:table-cell">
           <time dateTime={order.createdAt}>
@@ -78,7 +91,10 @@ function OrderRow({ order }) {
       </tr>
 
       <tr id={detailsId} hidden={!expanded}>
-        <td colSpan={5} className="border-b bg-slate-50 px-3 py-4 sm:px-5">
+        <td
+          colSpan={isAdmin ? 6 : 5}
+          className="border-b bg-slate-50 px-3 py-4 sm:px-5"
+        >
           <ul
             aria-label={`Items in order ${order.id}`}
             className="divide-y divide-slate-200 rounded-lg border bg-white px-4"
@@ -119,6 +135,8 @@ export default function MyOrdersPage() {
   const session = useCurrentUser();
   const userId = session.data?.id ?? session.data?._id;
   const ordersQuery = useMyOrders(userId, page);
+  const role = session.data?.role;
+  const isAdmin = role === "admin";
 
   function goToPage(nextPage) {
     const next = new URLSearchParams(params);
@@ -167,16 +185,18 @@ export default function MyOrdersPage() {
   return (
     <section className="mx-auto w-full max-w-6xl space-y-5">
       <header className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="text-3xl font-bold tracking-tight text-slate-950">
-          My orders
+        <h1 className="text-3xl font-bold tracking-tight">
+          {isAdmin ? "All orders" : "My orders"}
         </h1>
 
-        <Link
-          to="/dashboard/marketplace"
-          className="text-sm font-medium text-indigo-700 underline-offset-4 hover:underline"
-        >
-          Browse marketplace
-        </Link>
+        {!isAdmin && (
+          <Link
+            to="/dashboard/marketplace"
+            className="text-sm font-medium text-indigo-700 underline-offset-4 hover:underline"
+          >
+            Browse marketplace
+          </Link>
+        )}
       </header>
 
       {orders.length === 0 ? (
@@ -205,6 +225,11 @@ export default function MyOrdersPage() {
                   <th scope="col" className="px-3 py-3 sm:px-5">
                     Order ID
                   </th>
+                  {isAdmin && (
+                    <th scope="col" className="px-4 py-3">
+                      Buyer
+                    </th>
+                  )}
                   <th scope="col" className="hidden px-4 py-3 md:table-cell">
                     Placed on
                   </th>
@@ -225,7 +250,7 @@ export default function MyOrdersPage() {
 
               <tbody>
                 {orders.map((order) => (
-                  <OrderRow key={order.id} order={order} />
+                  <OrderRow key={order.id} order={order} isAdmin={isAdmin} />
                 ))}
               </tbody>
             </table>
