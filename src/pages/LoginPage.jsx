@@ -1,7 +1,8 @@
 import { useState } from "react";
 import axios from "axios";
 import { Link, useLocation } from "react-router-dom";
-
+import { BriefcaseBusiness, ArrowRight } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -134,6 +135,36 @@ export default function LoginPage() {
               Create account
             </Link>
           </p>
+          <Separator className="my-6" />
+
+          <div className="space-y-4 rounded-lg border bg-muted/30 p-4">
+            <div className="flex items-start gap-3">
+              <div className="rounded-lg bg-muted p-3">
+                <BriefcaseBusiness className="size-5" />
+              </div>
+
+              <div className="space-y-1">
+                <h3 className="text-sm font-semibold">
+                  Looking to hire developers?
+                </h3>
+
+                <p className="text-sm text-muted-foreground">
+                  Register your company on SkillHub and connect with talented
+                  developers.
+                </p>
+              </div>
+            </div>
+
+            <Button
+              variant="outline"
+              className="w-full"
+              nativeButton={false}
+              render={<Link to="/employer/register" />}
+            >
+              Register as Employer
+              <ArrowRight className="ml-2 size-4" />
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </main>

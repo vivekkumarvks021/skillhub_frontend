@@ -10,6 +10,7 @@ import ModuleGuard from "./ModuleGuard";
 import ProtectedRoute from "./ProtectedRoute";
 import CheckoutPage from "@/pages/CheckoutPage";
 import BuyNowCheckoutPage from "@/pages/BuyNowCheckoutPage";
+import EmployerRegisterPage from "@/pages/employer/EmployerRegisterPage";
 
 function renderModuleRoute(module) {
   const { id, path, component: Page } = module;
@@ -41,6 +42,7 @@ export default function AppRouter() {
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
+        <Route path="/employer/register" element={<EmployerRegisterPage />} />
       </Route>
 
       <Route element={<ProtectedRoute />}>
