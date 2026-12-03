@@ -20,7 +20,6 @@ export function usePermission() {
   const {
     status: verificationStatus,
     isLoading: isVerificationLoading,
-    isFetching: isVerificationFetching,
     isError: isVerificationError,
   } = useEmployerVerification();
 
@@ -37,10 +36,7 @@ export function usePermission() {
     }
 
     const effectiveVerificationStatus =
-      isEmployer &&
-      !isVerificationLoading &&
-      !isVerificationFetching &&
-      !isVerificationError
+      isEmployer && !isVerificationLoading && !isVerificationError
         ? verificationStatus
         : undefined;
 
@@ -55,7 +51,6 @@ export function usePermission() {
     isUserLoading,
     isUserError,
     isVerificationLoading,
-    isVerificationFetching,
     isVerificationError,
   ]);
 

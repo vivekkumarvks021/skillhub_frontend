@@ -22,3 +22,5 @@ export const EMPLOYER_VERIFICATION_STATUS = Object.freeze({
   APPROVED: "approved",
   REJECTED: "rejected",
 });
+
+export const EMPLOYER_VERIFICATION_POLLING_INTERVAL = 10000;
