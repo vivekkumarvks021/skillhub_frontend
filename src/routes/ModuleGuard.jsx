@@ -1,6 +1,7 @@
 import { Navigate } from "react-router-dom";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { hasModulePermission } from "@/utils/permissions";
+import EmployerVerificationGuard from "../guards/EmployerVerificationGuard";
 
 export default function ModuleGuard({ module, children }) {
   const { data: user, isPending, isError } = useCurrentUser();
@@ -19,6 +20,10 @@ export default function ModuleGuard({ module, children }) {
 
   if (!hasModulePermission(user, module)) {
     return <Navigate to="/dashboard/forbidden" replace />;
+  }
+
+  if (module.requiresEmployerVerification) {
+    return <EmployerVerificationGuard>{children}</EmployerVerificationGuard>;
   }
 
   return children;

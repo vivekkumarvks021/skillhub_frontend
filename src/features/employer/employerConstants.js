@@ -16,3 +16,9 @@ export const EMPLOYER_REGISTER_DEFAULT_VALUES = {
     description: "",
   },
 };
+
+export const EMPLOYER_VERIFICATION_STATUS = Object.freeze({
+  PENDING: "pending",
+  APPROVED: "approved",
+  REJECTED: "rejected",
+});

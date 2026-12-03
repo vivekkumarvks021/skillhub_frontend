@@ -1,25 +1,37 @@
 import { lazy } from "react";
 import { ROLES } from "@/constants/roles";
+import { PERMISSIONS as P } from "@/permissions/permission.constants";
 
-const OverviewPage = lazy(
-  () => import("@/features/dashboard/pages/OverviewPage"),
-);
-
+// Dashboard
 const DashboardPage = lazy(() => import("@/pages/DashBoardPage"));
 
+// Profile
 const ProfilePage = lazy(() => import("@/features/profile/pages/ProfilePage"));
-const UsersPage = lazy(() => import("@/features/admin/pages/UsersPage"));
+
+// Developer
 const ProjectsPage = lazy(
   () => import("@/features/developer/pages/ProjectsPage"),
 );
+
+// Admin
 const AdminUserPage = lazy(() => import("@/pages/AdminUsersPage"));
+
 const AdminCategoriesPage = lazy(() => import("@/pages/AdminCategoriesPage"));
+
 const AdminProductsPage = lazy(() => import("@/pages/AdminProductsPage"));
-const MarketplacePage = lazy(() => import("@/pages/MarketplacePage"));
-const CartPage = lazy(() => import("@/pages/CartPage"));
-const MyOrdersPage = lazy(() => import("@/pages/MyOrdersPage"));
-const MyWishlistPage = lazy(() => import("@/pages/MyWishlistPage"));
+
 const AdminAnalyticsPage = lazy(() => import("@/pages/AdminAnalyticsPage"));
+
+// Marketplace
+const MarketplacePage = lazy(() => import("@/pages/MarketplacePage"));
+
+const CartPage = lazy(() => import("@/pages/CartPage"));
+
+const MyOrdersPage = lazy(() => import("@/pages/MyOrdersPage"));
+
+const MyWishlistPage = lazy(() => import("@/pages/MyWishlistPage"));
+
+const AdminEmployersPage = lazy(() => import("@/pages/AdminEmployersPage"));
 
 export const dashboardModules = [
   {
@@ -27,6 +39,7 @@ export const dashboardModules = [
     path: "",
     label: "Dashboard",
     roles: [ROLES.ADMIN, ROLES.DEVELOPER, ROLES.EMPLOYER],
+    permissions: [P.DASHBOARD_VIEW],
     component: DashboardPage,
   },
   {
@@ -34,6 +47,7 @@ export const dashboardModules = [
     path: "profile",
     label: "Profile",
     roles: [ROLES.ADMIN, ROLES.DEVELOPER],
+    permissions: [P.PROFILE_VIEW],
     component: ProfilePage,
   },
   {
@@ -41,6 +55,7 @@ export const dashboardModules = [
     path: "users",
     label: "Manage Users",
     roles: [ROLES.ADMIN],
+    permissions: [P.USERS_VIEW],
     component: AdminUserPage,
   },
   {
@@ -48,6 +63,7 @@ export const dashboardModules = [
     path: "projects",
     label: "My Projects",
     roles: [ROLES.DEVELOPER],
+    permissions: [P.PROJECT_VIEW],
     component: ProjectsPage,
   },
   {
@@ -55,6 +71,7 @@ export const dashboardModules = [
     path: "categories",
     label: "Categories",
     roles: [ROLES.ADMIN],
+    permissions: [P.CATEGORY_VIEW],
     component: AdminCategoriesPage,
   },
   {
@@ -62,14 +79,15 @@ export const dashboardModules = [
     path: "products",
     label: "Products",
     roles: [ROLES.ADMIN],
+    permissions: [P.PRODUCT_VIEW],
     component: AdminProductsPage,
   },
-  // Existing marketplace entry
   {
     id: "marketplace",
     path: "marketplace",
     label: "Marketplace",
     roles: [ROLES.DEVELOPER],
+    permissions: [P.MARKETPLACE_VIEW],
     component: MarketplacePage,
   },
   {
@@ -77,6 +95,7 @@ export const dashboardModules = [
     label: "My cart",
     path: "cart",
     roles: [ROLES.DEVELOPER],
+    permissions: [P.CART_MANAGE],
     component: CartPage,
   },
   {
@@ -84,6 +103,8 @@ export const dashboardModules = [
     label: "My orders",
     path: "orders",
     roles: [ROLES.DEVELOPER, ROLES.ADMIN],
+    permissions: [P.ORDER_VIEW_OWN, P.ORDER_VIEW_ALL],
+    permissionMode: "any",
     component: MyOrdersPage,
   },
   {
@@ -91,6 +112,7 @@ export const dashboardModules = [
     label: "My wishlist",
     path: "wishlist",
     roles: [ROLES.DEVELOPER],
+    permissions: [P.WISHLIST_MANAGE],
     component: MyWishlistPage,
   },
   {
@@ -98,6 +120,15 @@ export const dashboardModules = [
     label: "Analytics",
     path: "analytics",
     roles: [ROLES.ADMIN],
+    permissions: [P.ANALYTICS_VIEW],
     component: AdminAnalyticsPage,
+  },
+  {
+    id: "employers",
+    path: "employers",
+    label: "Manage Employers",
+    roles: [ROLES.ADMIN],
+    permissions: [P.EMPLOYERS_VIEW],
+    component: AdminEmployersPage,
   },
 ];
