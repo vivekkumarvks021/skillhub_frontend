@@ -172,8 +172,8 @@ export default function EmployerVerificationActions({ employer, onSuccess }) {
 
             <p className="mt-1 text-sm text-muted-foreground">
               {isRejecting
-                ? "The employer will remain restricted from hiring features."
-                : "The employer will gain access to hiring features."}
+                ? "The employer must correct their profile information before verification."
+                : "The employer will be linked to a verified company and gain access to hiring features."}
             </p>
           </div>
 

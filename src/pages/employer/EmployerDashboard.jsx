@@ -18,7 +18,8 @@ import {
 } from "@/components/ui/card";
 
 import { Button } from "@/components/ui/button";
-
+import { useState } from "react";
+import EditEmployerProfileDialog from "@/components/employer/EditEmployerProfileDialog";
 import { useGetEmployerProfileQuery } from "@/features/employer/employerApi";
 import EmployerVerificationBadge from "@/components/employer/EmployerVerificationBadge";
 import { getApiErrorMessage } from "@/utils/getApiErrorMessage";
@@ -44,6 +45,10 @@ function CompanyDetail({ icon: Icon, label, value }) {
 }
 
 export default function EmployerDashboard() {
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+
+  const [successMessage, setSuccessMessage] = useState("");
+
   const {
     data: profile,
     isLoading,
@@ -54,6 +59,11 @@ export default function EmployerDashboard() {
   } = useGetEmployerProfileQuery(undefined, {
     refetchOnMountOrArgChange: true,
   });
+
+  const handleProfileUpdateSuccess = (message) => {
+    setSuccessMessage(message || "Employer profile updated successfully.");
+    setIsEditDialogOpen(false);
+  };
 
   if (isLoading) {
     return (
@@ -84,13 +94,20 @@ export default function EmployerDashboard() {
     );
   }
 
-  const { company, verification, designation } = profile;
+  const {
+    company: verifiedCompany,
+    companyInformation,
+    verification,
+    designation,
+  } = profile;
 
   const status = verification?.status;
 
   const isPending = status === STATUS.PENDING;
   const isApproved = status === STATUS.APPROVED;
   const isRejected = status === STATUS.REJECTED;
+
+  const company = isApproved ? verifiedCompany : companyInformation;
 
   return (
     <section className="space-y-6">
@@ -105,8 +122,41 @@ export default function EmployerDashboard() {
           </p>
         </div>
 
-        <EmployerVerificationBadge status={status} />
+        <div className="flex items-center gap-3">
+          <EmployerVerificationBadge status={status} />
+          {(isPending || isApproved || isRejected) && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsEditDialogOpen(true)}
+            >
+              Edit Profile
+            </Button>
+          )}
+        </div>
       </div>
+
+      {successMessage && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-3 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-300"
+        >
+          <div className="flex items-center gap-2">
+            <CircleCheck className="size-5 shrink-0" />
+
+            <span>{successMessage}</span>
+          </div>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setSuccessMessage("")}
+          >
+            Dismiss
+          </Button>
+        </div>
+      )}
 
       {/* Company Overview */}
 
@@ -166,10 +216,6 @@ export default function EmployerDashboard() {
                 </p>
               </div>
             )}
-
-            <PermissionGuard permission={PERMISSIONS.COMPANY_UPDATE}>
-              <Button variant="outline">Edit Company Profile</Button>
-            </PermissionGuard>
           </CardContent>
         </Card>
       </PermissionGuard>
@@ -236,7 +282,8 @@ export default function EmployerDashboard() {
 
                   <p className="text-sm text-muted-foreground">
                     Your employer verification was rejected. Please review the
-                    reason below and update your company information.
+                    reason below and update your profile. Changes will
+                    automatically submit your profile for verification again.
                   </p>
 
                   <div className="space-y-1">
@@ -269,12 +316,6 @@ export default function EmployerDashboard() {
                 })}
               </p>
             )}
-
-            {/* Resubmission Action */}
-
-            <PermissionGuard permission={PERMISSIONS.VERIFICATION_RESUBMIT}>
-              <Button>Resubmit Verification</Button>
-            </PermissionGuard>
           </CardContent>
         </Card>
       </PermissionGuard>
@@ -294,6 +335,16 @@ export default function EmployerDashboard() {
           </CardContent>
         </Card>
       </PermissionGuard>
+
+      {isEditDialogOpen && (
+        <EditEmployerProfileDialog
+          profile={profile}
+          open={isEditDialogOpen}
+          onOpenChange={setIsEditDialogOpen}
+          onSuccess={handleProfileUpdateSuccess}
+          canEditCompanyInformation={isRejected}
+        />
+      )}
     </section>
   );
 }

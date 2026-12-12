@@ -1,4 +1,4 @@
-import { Building2, CheckCircle2, XCircle } from "lucide-react";
+import { Building2 } from "lucide-react";
 
 import {
   Dialog,
@@ -13,13 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
 import EmployerVerificationBadge from "@/components/employer/EmployerVerificationBadge";
-
-import PermissionGuard from "@/guards/PermissionGuard";
-
-import { PERMISSIONS as P } from "@/permissions/permission.constants";
+import EmployerVerificationActions from "@/components/employer/EmployerVerificationActions";
 
 import { EMPLOYER_VERIFICATION_STATUS as STATUS } from "@/features/employer/employerConstants";
-import EmployerVerificationActions from "@/components/employer/EmployerVerificationActions";
 
 function DetailField({ label, value }) {
   return (
@@ -44,6 +40,7 @@ export default function EmployerDetailsDialog({
   const {
     user,
     company,
+    companyInformation,
     designation,
     phone,
     verificationStatus,
@@ -52,10 +49,10 @@ export default function EmployerDetailsDialog({
   } = employer;
 
   const isPending = verificationStatus === STATUS.PENDING;
-
   const isRejected = verificationStatus === STATUS.REJECTED;
-
   const isApproved = verificationStatus === STATUS.APPROVED;
+
+  const companyDetails = isApproved ? company : companyInformation;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -78,11 +75,11 @@ export default function EmployerDetailsDialog({
 
             <div className="space-y-2">
               <h3 className="text-lg font-semibold">
-                {company?.name || "Unknown Company"}
+                {companyDetails?.name || "Unknown Company"}
               </h3>
 
               <p className="text-sm text-muted-foreground">
-                {company?.industry}
+                {companyDetails?.industry}
               </p>
 
               <EmployerVerificationBadge status={verificationStatus} />
@@ -112,25 +109,40 @@ export default function EmployerDetailsDialog({
           {/* Company Information */}
 
           <section className="space-y-4">
-            <h3 className="font-semibold">Company Information</h3>
+            <h3 className="font-semibold">
+              {isApproved
+                ? "Verified Company Information"
+                : "Submitted Company Information"}
+            </h3>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <DetailField label="Company Name" value={company?.name} />
+              <DetailField label="Company Name" value={companyDetails?.name} />
 
-              <DetailField label="Website" value={company?.website} />
+              <DetailField label="Website" value={companyDetails?.website} />
 
-              <DetailField label="Industry" value={company?.industry} />
+              <DetailField label="Domain" value={companyDetails?.domain} />
 
-              <DetailField label="Company Size" value={company?.companySize} />
+              <DetailField label="Industry" value={companyDetails?.industry} />
 
-              <DetailField label="Headquarters" value={company?.headquarters} />
+              <DetailField
+                label="Company Size"
+                value={companyDetails?.companySize}
+              />
 
-              <DetailField label="Founded Year" value={company?.foundedYear} />
+              <DetailField
+                label="Headquarters"
+                value={companyDetails?.headquarters}
+              />
+
+              <DetailField
+                label="Founded Year"
+                value={companyDetails?.foundedYear}
+              />
             </div>
 
             <DetailField
               label="Company Description"
-              value={company?.description}
+              value={companyDetails?.description}
             />
           </section>
 

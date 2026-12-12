@@ -8,13 +8,19 @@ import { Separator } from "@/components/ui/separator";
 
 import { COMPANY_SIZES } from "@/validators/employer.validator";
 
-export default function EmployerForm({ mode = "register", disabled = false }) {
+export default function EmployerForm({
+  mode = "register",
+  disabled = false,
+  canEditCompanyInformation = false,
+}) {
   const {
     register,
     formState: { errors },
   } = useFormContext();
 
   const isRegistration = mode === "register";
+
+  const isCompanyReadOnly = !isRegistration && !canEditCompanyInformation;
 
   return (
     <fieldset disabled={disabled} className="min-w-0 space-y-6">
@@ -28,27 +34,25 @@ export default function EmployerForm({ mode = "register", disabled = false }) {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          {isRegistration && (
-            <>
-              <FormField
-                label="Full Name"
-                placeholder="Enter your full name"
-                autoComplete="name"
-                {...register("name")}
-                error={errors.name?.message}
-                required
-              />
+          <FormField
+            label="Full Name"
+            placeholder="Enter your full name"
+            autoComplete="name"
+            {...register("name")}
+            error={errors.name?.message}
+            required
+          />
 
-              <FormField
-                label="Email"
-                type="email"
-                placeholder="Enter your email"
-                autoComplete="email"
-                {...register("email")}
-                error={errors.email?.message}
-                required
-              />
-            </>
+          {isRegistration && (
+            <FormField
+              label="Email"
+              type="email"
+              placeholder="Enter your email"
+              autoComplete="email"
+              {...register("email")}
+              error={errors.email?.message}
+              required
+            />
           )}
 
           <FormField
@@ -106,12 +110,19 @@ export default function EmployerForm({ mode = "register", disabled = false }) {
           <h3 className="font-semibold">Company Information</h3>
         </div>
 
+        {isCompanyReadOnly && (
+          <p className="text-sm text-muted-foreground">
+            Company information is read-only.
+          </p>
+        )}
+
         <FormField
           label="Company Name"
           placeholder="Enter company name"
           autoComplete="organization"
           {...register("company.name")}
           error={errors.company?.name?.message}
+          readOnly={isCompanyReadOnly}
           required
         />
 
@@ -122,6 +133,7 @@ export default function EmployerForm({ mode = "register", disabled = false }) {
           autoComplete="url"
           {...register("company.website")}
           error={errors.company?.website?.message}
+          readOnly={isCompanyReadOnly}
           required
         />
 
@@ -131,6 +143,7 @@ export default function EmployerForm({ mode = "register", disabled = false }) {
             placeholder="Information Technology"
             {...register("company.industry")}
             error={errors.company?.industry?.message}
+            readOnly={isCompanyReadOnly}
             required
           />
 
@@ -143,11 +156,12 @@ export default function EmployerForm({ mode = "register", disabled = false }) {
             <select
               id="company.companySize"
               {...register("company.companySize")}
+              disabled={isCompanyReadOnly}
               aria-invalid={Boolean(errors.company?.companySize)}
               aria-describedby={
                 errors.company?.companySize ? "company-size-error" : undefined
               }
-              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
               required
             >
               <option value="" disabled>
@@ -177,6 +191,7 @@ export default function EmployerForm({ mode = "register", disabled = false }) {
             placeholder="Gurugram, India"
             {...register("company.headquarters")}
             error={errors.company?.headquarters?.message}
+            readOnly={isCompanyReadOnly}
             required
           />
 
@@ -188,6 +203,7 @@ export default function EmployerForm({ mode = "register", disabled = false }) {
             max={new Date().getFullYear()}
             {...register("company.foundedYear")}
             error={errors.company?.foundedYear?.message}
+            readOnly={isCompanyReadOnly}
           />
         </div>
 
@@ -200,6 +216,7 @@ export default function EmployerForm({ mode = "register", disabled = false }) {
             rows={4}
             maxLength={2000}
             {...register("company.description")}
+            readOnly={isCompanyReadOnly}
             aria-invalid={Boolean(errors.company?.description)}
             aria-describedby={
               errors.company?.description

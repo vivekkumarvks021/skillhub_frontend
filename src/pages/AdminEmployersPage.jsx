@@ -314,7 +314,10 @@ export default function AdminEmployersPage() {
                       </TableCell>
 
                       <TableCell>
-                        {employer.company?.name || "Not provided"}
+                        {(employer.verificationStatus === "approved"
+                          ? employer.company?.name
+                          : employer.companyInformation?.name) ||
+                          "Not provided"}
                       </TableCell>
 
                       <TableCell>{employer.designation || "—"}</TableCell>

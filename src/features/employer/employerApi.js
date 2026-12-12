@@ -2,7 +2,6 @@ import { baseApi } from "@/services/baseApi";
 
 export const employerApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    // Employer Registration
     registerEmployer: builder.mutation({
       query: (payload) => ({
         url: "/employers/register",
@@ -11,19 +10,14 @@ export const employerApi = baseApi.injectEndpoints({
       }),
     }),
 
-    // Get Employer Profile
     getEmployerProfile: builder.query({
-      query: () => ({
-        url: "/employers/profile",
-        method: "GET",
-      }),
+      query: () => "/employers/profile",
 
       transformResponse: (response) => response.data,
 
       providesTags: ["Employer"],
     }),
 
-    // Update Employer Profile
     updateEmployerProfile: builder.mutation({
       query: (payload) => ({
         url: "/employers/profile",

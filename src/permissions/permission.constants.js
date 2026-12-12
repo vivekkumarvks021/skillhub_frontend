@@ -33,11 +33,10 @@ export const PERMISSIONS = Object.freeze({
   // Employer permissions
   EMPLOYERS_VIEW: "employers:view",
   COMPANY_VIEW: "company:view",
-  COMPANY_UPDATE: "company:update",
+  COMPANY_INFORMATION_UPDATE: "company-information:update",
 
   // Verification permissions
   VERIFICATION_VIEW: "verification:view",
-  VERIFICATION_RESUBMIT: "verification:resubmit",
   VERIFICATION_APPROVE: "verification:approve",
   VERIFICATION_REJECT: "verification:reject",
 
