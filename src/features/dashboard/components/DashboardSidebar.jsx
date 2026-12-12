@@ -2,11 +2,11 @@ import { NavLink } from "react-router-dom";
 import { useDashboardModules } from "@/hooks/useDashboardModules";
 import { cn } from "@/lib/utils";
 
-export default function DashboardSidebar() {
+export default function DashboardSidebar({ onNavigate }) {
   const modules = useDashboardModules();
 
   return (
-    <aside className="border-r bg-white">
+    <aside className="h-full overflow-y-auto border-r bg-white">
       <nav
         aria-label="Dashboard navigation"
         className="flex flex-col gap-1 p-4"
@@ -20,6 +20,7 @@ export default function DashboardSidebar() {
             key={id}
             to={path ? `/dashboard/${path}` : "/dashboard"}
             end={!path}
+            onClick={onNavigate}
             className={({ isActive }) =>
               cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2.5",
