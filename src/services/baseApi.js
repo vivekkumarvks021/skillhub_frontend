@@ -8,7 +8,7 @@ export const baseApi = createApi({
     credentials: "include",
   }),
 
-  tagTypes: ["Employer", "AdminEmployers"],
+  tagTypes: ["Employer", "AdminEmployers", "ProfessionalProfile"],
 
   endpoints: () => ({}),
 });

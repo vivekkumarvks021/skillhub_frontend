@@ -32,11 +32,10 @@ const MyOrdersPage = lazy(() => import("@/pages/MyOrdersPage"));
 const MyWishlistPage = lazy(() => import("@/pages/MyWishlistPage"));
 
 const AdminEmployersPage = lazy(() => import("@/pages/AdminEmployersPage"));
+import { connectRoutes } from "@/features/connect/config/connectRoutes";
 
 import ConnectPage from "@/pages/connect/ConnectPage";
-import ConnectFeedPage from "@/pages/connect/ConnectFeedPage";
-import ConnectNetworkPage from "@/pages/connect/ConnectNetworkPage";
-import ConnectJobsPage from "@/pages/connect/ConnectJobsPage";
+import { UsersRound } from "lucide-react";
 
 export const dashboardModules = [
   {
@@ -138,9 +137,11 @@ export const dashboardModules = [
   },
   {
     id: "connect",
-    path: "connect",
     label: "SkillHub Connect",
-    roles: [ROLES.DEVELOPER, ROLES.EMPLOYER],
+    path: "connect",
+    icon: UsersRound,
+    roles: ["developer", "employer"],
     component: ConnectPage,
+    children: connectRoutes,
   },
 ];
