@@ -33,6 +33,11 @@ const MyWishlistPage = lazy(() => import("@/pages/MyWishlistPage"));
 
 const AdminEmployersPage = lazy(() => import("@/pages/AdminEmployersPage"));
 
+import ConnectPage from "@/pages/connect/ConnectPage";
+import ConnectFeedPage from "@/pages/connect/ConnectFeedPage";
+import ConnectNetworkPage from "@/pages/connect/ConnectNetworkPage";
+import ConnectJobsPage from "@/pages/connect/ConnectJobsPage";
+
 export const dashboardModules = [
   {
     id: "dashboard",
@@ -130,5 +135,12 @@ export const dashboardModules = [
     roles: [ROLES.ADMIN],
     permissions: [P.EMPLOYERS_VIEW],
     component: AdminEmployersPage,
+  },
+  {
+    id: "connect",
+    path: "connect",
+    label: "SkillHub Connect",
+    roles: [ROLES.DEVELOPER, ROLES.EMPLOYER],
+    component: ConnectPage,
   },
 ];
