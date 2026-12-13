@@ -1,11 +1,13 @@
 import { MapPin, UserRound } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
-const ProfileHeader = ({ profile }) => {
+export default function ProfileHeader({ profile }) {
+  const user = profile.user;
+
   return (
     <Card className="gap-0 overflow-hidden py-0">
       {/* Cover Image */}
-      <div className="h-36 bg-gradient-to-r from-indigo-600 to-violet-500 sm:h-44">
+      <div className="relative h-36 bg-gradient-to-r from-indigo-600 to-violet-500 sm:h-52">
         {profile.coverImageUrl && (
           <img
             src={profile.coverImageUrl}
@@ -13,44 +15,51 @@ const ProfileHeader = ({ profile }) => {
             className="h-full w-full object-cover"
           />
         )}
-      </div>
 
-      <CardContent className="px-5 pb-6">
-        {/* Profile Image */}
-        <div className="relative -mt-14 flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-indigo-100">
+        {/* Profile Avatar */}
+        <div
+          className="
+            absolute -bottom-12 left-5 z-10
+            flex h-24 w-24 shrink-0
+            items-center justify-center
+            overflow-hidden rounded-full
+            border-4 border-white bg-indigo-100
+            sm:-bottom-16 sm:h-32 sm:w-32
+          "
+        >
           {profile.profileImageUrl ? (
             <img
               src={profile.profileImageUrl}
-              alt={profile.user?.name || "Profile"}
+              alt={user?.name || "Profile"}
               className="h-full w-full object-cover"
             />
           ) : (
-            <UserRound className="h-14 w-14 text-indigo-600" />
+            <UserRound className="h-12 w-12 text-indigo-600 sm:h-16 sm:w-16" />
           )}
         </div>
+      </div>
 
-        {/* Basic Information */}
-        <div className="mt-4 space-y-2">
+      {/* Profile Information */}
+      <CardContent className="px-5 pb-6 pt-16 sm:pt-20">
+        <div className="space-y-2">
           <h2 className="break-words text-2xl font-bold text-slate-900">
-            {profile.user?.name}
+            {user?.name}
           </h2>
 
-          <p className="break-words text-sm text-slate-700">
+          <p className="break-words text-base text-slate-700">
             {profile.headline}
           </p>
 
           {profile.location && (
-            <div className="flex items-center gap-1 text-sm text-slate-500">
+            <div className="flex items-center gap-2 text-sm text-slate-500">
               <MapPin className="size-4 shrink-0" />
               <span>{profile.location}</span>
             </div>
           )}
 
-          <p className="text-xs capitalize text-slate-500">
-            {profile.user?.role}
-          </p>
+          <p className="text-sm capitalize text-slate-500">{user?.role}</p>
 
-          {profile.user?.role === "developer" && profile.openToWork && (
+          {user?.role === "developer" && profile.openToWork && (
             <span className="inline-block rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700">
               Open to work
             </span>
@@ -59,6 +68,4 @@ const ProfileHeader = ({ profile }) => {
       </CardContent>
     </Card>
   );
-};
-
-export default ProfileHeader;
+}

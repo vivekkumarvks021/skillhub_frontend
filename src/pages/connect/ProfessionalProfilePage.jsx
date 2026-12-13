@@ -11,8 +11,9 @@ import ProfileExperience from "@/features/connect/components/profile/ProfileExpe
 import ProfileEducation from "@/features/connect/components/profile/ProfileEducation";
 import ProfileSkills from "@/features/connect/components/profile/ProfileSkills";
 import ProfileSocialLinks from "@/features/connect/components/profile/ProfileSocialLinks";
+import ProfileRightSidebar from "@/features/connect/components/profile/ProfileRightSidebar";
 
-const ProfessionalProfilePage = () => {
+export default function ProfessionalProfilePage() {
   const {
     data: profile,
     isLoading,
@@ -21,7 +22,6 @@ const ProfessionalProfilePage = () => {
     refetch,
   } = useGetMyProfessionalProfileQuery();
 
-  // Loading state
   if (isLoading) {
     return (
       <div className="flex justify-center py-12">
@@ -30,7 +30,6 @@ const ProfessionalProfilePage = () => {
     );
   }
 
-  // Error state
   if (isError) {
     return (
       <div className="space-y-3 rounded-lg border bg-white p-5">
@@ -45,7 +44,6 @@ const ProfessionalProfilePage = () => {
     );
   }
 
-  // Profile not created
   if (profile === null) {
     return <Navigate to="/dashboard/connect/profile/create" replace />;
   }
@@ -55,20 +53,31 @@ const ProfessionalProfilePage = () => {
   }
 
   return (
-    <div className="min-w-0 space-y-4">
-      <ProfileHeader profile={profile} />
+    <div className="@container mx-auto w-full max-w-[1200px]">
+      <div
+        className="
+          grid min-w-0 grid-cols-1 items-start gap-5
+          @min-[900px]:grid-cols-[minmax(0,1fr)_280px]
+        "
+      >
+        {/* Main Profile Content */}
+        <section className="min-w-0 space-y-4">
+          <ProfileHeader profile={profile} />
 
-      <ProfileAbout about={profile.about} />
+          <ProfileAbout about={profile.about} />
 
-      <ProfileExperience experience={profile.experience} />
+          <ProfileExperience experience={profile.experience} />
 
-      <ProfileEducation education={profile.education} />
+          <ProfileEducation education={profile.education} />
 
-      <ProfileSkills skills={profile.skills} />
+          <ProfileSkills skills={profile.skills} />
 
-      <ProfileSocialLinks socialLinks={profile.socialLinks} />
+          <ProfileSocialLinks socialLinks={profile.socialLinks} />
+        </section>
+
+        {/* Profile Sidebar */}
+        <ProfileRightSidebar profile={profile} />
+      </div>
     </div>
   );
-};
-
-export default ProfessionalProfilePage;
+}

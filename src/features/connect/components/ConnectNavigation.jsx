@@ -1,6 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { House, UsersRound, BriefcaseBusiness } from "lucide-react";
-
+import { UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const CONNECT_BASE_PATH = "/dashboard/connect";
@@ -24,6 +24,12 @@ const navigation = [
     label: "Jobs",
     path: `${CONNECT_BASE_PATH}/jobs`,
     icon: BriefcaseBusiness,
+  },
+  {
+    id: "profile",
+    label: "My Profile",
+    path: `${CONNECT_BASE_PATH}/profile/me`,
+    icon: UserRound,
   },
 ];
 
