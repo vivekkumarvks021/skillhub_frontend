@@ -1,7 +1,7 @@
 import { MapPin, UserRound } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
-export default function ProfileHeader({ profile }) {
+export default function ProfileHeader({ profile, actions }) {
   const user = profile.user;
 
   return (
@@ -42,9 +42,16 @@ export default function ProfileHeader({ profile }) {
       {/* Profile Information */}
       <CardContent className="px-5 pb-6 pt-16 sm:pt-20">
         <div className="space-y-2">
-          <h2 className="break-words text-2xl font-bold text-slate-900">
-            {user?.name}
-          </h2>
+          {/* Name and Actions */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="min-w-0 break-words text-2xl font-bold text-slate-900">
+              {user?.name}
+            </h2>
+
+            {actions && (
+              <div className="flex shrink-0 items-center gap-2">{actions}</div>
+            )}
+          </div>
 
           <p className="break-words text-base text-slate-700">
             {profile.headline}

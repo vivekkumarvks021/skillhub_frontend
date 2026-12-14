@@ -5,13 +5,15 @@ import { Button } from "@/components/ui/button";
 
 import { useGetMyProfessionalProfileQuery } from "@/features/connect/services/professionalProfileApi";
 
-import ProfileHeader from "@/features/connect/components/profile/ProfileHeader";
-import ProfileAbout from "@/features/connect/components/profile/ProfileAbout";
-import ProfileExperience from "@/features/connect/components/profile/ProfileExperience";
-import ProfileEducation from "@/features/connect/components/profile/ProfileEducation";
-import ProfileSkills from "@/features/connect/components/profile/ProfileSkills";
-import ProfileSocialLinks from "@/features/connect/components/profile/ProfileSocialLinks";
+import ProfileHeader from "@/features/connect/components/profile/header/ProfileHeader";
+import ProfileAbout from "@/features/connect/components/profile/about/ProfileAbout";
+import ProfileExperience from "@/features/connect/components/profile/experience/ProfileExperience";
+import ProfileEducation from "@/features/connect/components/profile/education/ProfileEducation";
+import ProfileSkills from "@/features/connect/components/profile/skills/ProfileSkills";
+import ProfileSocialLinks from "@/features/connect/components/profile/social-links/ProfileSocialLinks";
 import ProfileRightSidebar from "@/features/connect/components/profile/ProfileRightSidebar";
+
+import EditProfessionalProfileDialog from "@/features/connect/components/profile/header/EditProfessionalProfileDialog";
 
 export default function ProfessionalProfilePage() {
   const {
@@ -62,11 +64,14 @@ export default function ProfessionalProfilePage() {
       >
         {/* Main Profile Content */}
         <section className="min-w-0 space-y-4">
-          <ProfileHeader profile={profile} />
+          <ProfileHeader
+            profile={profile}
+            actions={<EditProfessionalProfileDialog profile={profile} />}
+          />
 
           <ProfileAbout about={profile.about} />
 
-          <ProfileExperience experience={profile.experience} />
+          <ProfileExperience experience={profile.experience} editable />
 
           <ProfileEducation education={profile.education} />
 
@@ -75,7 +80,7 @@ export default function ProfessionalProfilePage() {
           <ProfileSocialLinks socialLinks={profile.socialLinks} />
         </section>
 
-        {/* Profile Sidebar */}
+        {/* Profile Right Sidebar */}
         <ProfileRightSidebar profile={profile} />
       </div>
     </div>
