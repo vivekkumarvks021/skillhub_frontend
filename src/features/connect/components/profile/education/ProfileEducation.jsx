@@ -1,61 +1,175 @@
-import { GraduationCap } from "lucide-react";
+import { useState } from "react";
+
+import { GraduationCap, Plus, Pencil, Trash2 } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+
+import EducationFormDialog from "./EducationFormDialog";
+import DeleteEducationDialog from "./DeleteEducationDialog";
 
 import { formatProfileDate } from "@/features/connect/utils/formatProfileDate";
 
-const ProfileEducation = ({ education = [] }) => {
+export default function ProfileEducation({ education = [], editable = false }) {
+  const [dialog, setDialog] = useState({
+    type: null,
+    data: null,
+  });
+
+  const handleAddEducation = () => {
+    setDialog({
+      type: "add",
+      data: null,
+    });
+  };
+
+  const handleEditEducation = (item) => {
+    setDialog({
+      type: "edit",
+      data: item,
+    });
+  };
+
+  const handleDeleteEducation = (item) => {
+    setDialog({
+      type: "delete",
+      data: item,
+    });
+  };
+
+  const handleOpenChange = (open) => {
+    if (!open) {
+      setDialog({
+        type: null,
+        data: null,
+      });
+    }
+  };
+
+  const isFormOpen = dialog.type === "add" || dialog.type === "edit";
+
+  const isDeleteOpen = dialog.type === "delete";
+
   return (
-    <Card>
-      <CardContent className="space-y-4">
-        <h2 className="text-lg font-semibold text-slate-900">Education</h2>
+    <>
+      <Card>
+        <CardContent className="space-y-4">
+          {/* Section Header */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">Education</h2>
 
-        {education.length === 0 ? (
-          <p className="text-sm text-slate-500">
-            No education details added yet.
-          </p>
-        ) : (
-          <div className="divide-y">
-            {education.map((item) => (
-              <div
-                key={item._id}
-                className="flex items-start gap-3 py-4 first:pt-0 last:pb-0"
+            {editable && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleAddEducation}
               >
-                {/* Institution Icon */}
-                <div className="shrink-0 rounded-lg bg-slate-100 p-3">
-                  <GraduationCap className="size-6 text-slate-600" />
-                </div>
+                <Plus className="size-4" />
+                Add Education
+              </Button>
+            )}
+          </div>
 
-                {/* Education Details */}
-                <div className="min-w-0 flex-1 space-y-1">
-                  <h3 className="break-words font-semibold text-slate-900">
-                    {item.institution}
-                  </h3>
+          {/* Empty State */}
+          {education.length === 0 ? (
+            <div className="py-5 text-center">
+              <GraduationCap className="mx-auto mb-3 size-9 text-muted-foreground" />
 
-                  <p className="text-sm text-slate-700">
-                    {[item.degree, item.fieldOfStudy]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </p>
+              <p className="text-sm text-muted-foreground">
+                No education details added yet.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y">
+              {education.map((item) => (
+                <div
+                  key={item._id ?? item.id}
+                  className="flex items-start gap-3 py-4 first:pt-0 last:pb-0"
+                >
+                  {/* Institution Icon */}
+                  <div className="shrink-0 rounded-lg bg-slate-100 p-3">
+                    <GraduationCap className="size-6 text-slate-600" />
+                  </div>
 
-                  <p className="text-xs text-slate-500">
-                    {formatProfileDate(item.startDate)}
-                    {" – "}
-                    {formatProfileDate(item.endDate) || "Not specified"}
-                  </p>
+                  {/* Education Information */}
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <h3 className="break-words font-semibold">
+                      {item.institution}
+                    </h3>
 
-                  {item.description && (
-                    <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">
-                      {item.description}
+                    <p className="text-sm text-slate-700">{item.degree}</p>
+
+                    {item.fieldOfStudy && (
+                      <p className="text-sm text-muted-foreground">
+                        {item.fieldOfStudy}
+                      </p>
+                    )}
+
+                    <p className="text-xs text-muted-foreground">
+                      {formatProfileDate(item.startDate)}
+                      {" – "}
+                      {formatProfileDate(item.endDate) || "Not specified"}
                     </p>
+
+                    {item.description && (
+                      <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">
+                        {item.description}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Edit and Delete Actions */}
+                  {editable && (
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        title="Edit education"
+                        aria-label={`Edit education at ${item.institution}`}
+                        onClick={() => handleEditEducation(item)}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        title="Delete education"
+                        aria-label={`Delete education at ${item.institution}`}
+                        className="text-red-500 hover:bg-red-50 hover:text-red-600"
+                        onClick={() => handleDeleteEducation(item)}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
                   )}
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-};
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
-export default ProfileEducation;
+      {/* Add / Edit Education */}
+      {editable && isFormOpen && (
+        <EducationFormDialog
+          open={isFormOpen}
+          onOpenChange={handleOpenChange}
+          education={dialog.data}
+        />
+      )}
+
+      {/* Delete Education */}
+      {editable && isDeleteOpen && (
+        <DeleteEducationDialog
+          open={isDeleteOpen}
+          onOpenChange={handleOpenChange}
+          education={dialog.data}
+        />
+      )}
+    </>
+  );
+}

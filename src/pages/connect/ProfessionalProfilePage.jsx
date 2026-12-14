@@ -73,7 +73,7 @@ export default function ProfessionalProfilePage() {
 
           <ProfileExperience experience={profile.experience} editable />
 
-          <ProfileEducation education={profile.education} />
+          <ProfileEducation education={profile.education} editable />
 
           <ProfileSkills skills={profile.skills} />
 
