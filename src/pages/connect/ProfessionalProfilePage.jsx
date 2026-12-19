@@ -69,15 +69,15 @@ export default function ProfessionalProfilePage() {
             actions={<EditProfessionalProfileDialog profile={profile} />}
           />
 
-          <ProfileAbout about={profile.about} />
+          <ProfileAbout about={profile.about} editable />
 
           <ProfileExperience experience={profile.experience} editable />
 
           <ProfileEducation education={profile.education} editable />
 
-          <ProfileSkills skills={profile.skills} />
+          <ProfileSkills skills={profile.skills} editable />
 
-          <ProfileSocialLinks socialLinks={profile.socialLinks} />
+          <ProfileSocialLinks socialLinks={profile.socialLinks} editable />
         </section>
 
         {/* Profile Right Sidebar */}

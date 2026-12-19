@@ -60,18 +60,9 @@ export const editProfessionalProfileSchema = z.object({
   headline: z.string().trim().min(1, "Headline is required").max(220),
 
   location: z.string().trim().min(1, "Location is required").max(150),
-
-  about: z.string().trim().max(2600),
-
   profileImageUrl: profileUrlSchema,
 
   coverImageUrl: profileUrlSchema,
-
-  socialLinks: z.object({
-    linkedin: profileUrlSchema,
-    github: profileUrlSchema,
-    portfolio: profileUrlSchema,
-  }),
 
   openToWork: z.boolean(),
 
@@ -175,3 +166,33 @@ export const educationSchema = z
       });
     }
   });
+
+export const manageSkillsSchema = z.object({
+  skills: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1, "Skill cannot be empty")
+        .max(80, "Skill cannot exceed 80 characters"),
+    )
+    .max(50, "You can add a maximum of 50 skills")
+    .refine(
+      (skills) =>
+        new Set(skills.map((skill) => skill.trim().toLowerCase())).size ===
+        skills.length,
+      "Duplicate skills are not allowed",
+    ),
+});
+
+export const editAboutSchema = z.object({
+  about: z.string().trim().max(2600, "About cannot exceed 2600 characters"),
+});
+
+export const editSocialLinksSchema = z.object({
+  socialLinks: z.object({
+    linkedin: profileUrlSchema,
+    github: profileUrlSchema,
+    portfolio: profileUrlSchema,
+  }),
+});

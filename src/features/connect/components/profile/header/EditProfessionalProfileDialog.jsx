@@ -38,37 +38,12 @@ const basicFields = [
   },
 ];
 
-const socialFields = [
-  {
-    name: "linkedin",
-    label: "LinkedIn",
-    placeholder: "https://linkedin.com/in/...",
-  },
-  {
-    name: "github",
-    label: "GitHub",
-    placeholder: "https://github.com/...",
-  },
-  {
-    name: "portfolio",
-    label: "Portfolio",
-    placeholder: "https://...",
-  },
-];
-
 // Prepare form values from existing profile
 const getDefaultValues = (profile) => ({
   headline: profile?.headline ?? "",
   location: profile?.location ?? "",
-  about: profile?.about ?? "",
   profileImageUrl: profile?.profileImageUrl ?? "",
   coverImageUrl: profile?.coverImageUrl ?? "",
-
-  socialLinks: {
-    linkedin: profile?.socialLinks?.linkedin ?? "",
-    github: profile?.socialLinks?.github ?? "",
-    portfolio: profile?.socialLinks?.portfolio ?? "",
-  },
 
   openToWork: profile?.openToWork ?? false,
   isPublic: profile?.isPublic ?? true,
@@ -204,43 +179,6 @@ export default function EditProfessionalProfileDialog({ profile }) {
                   />
                 </ProfileFormField>
               ))}
-
-              <ProfileFormField name="about" label="About" error={errors.about}>
-                <textarea
-                  id="about"
-                  rows={5}
-                  placeholder="Tell us about your professional background..."
-                  className="w-full resize-y rounded-md border bg-transparent p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  {...register("about")}
-                  aria-invalid={!!errors.about}
-                />
-              </ProfileFormField>
-            </section>
-
-            {/* Social Links */}
-            <section className="space-y-4 border-t pt-5">
-              <h3 className="text-sm font-semibold">Social Links</h3>
-
-              {socialFields.map(({ name, label, placeholder }) => {
-                const fieldName = `socialLinks.${name}`;
-                const fieldError = errors.socialLinks?.[name];
-
-                return (
-                  <ProfileFormField
-                    key={name}
-                    name={fieldName}
-                    label={label}
-                    error={fieldError}
-                  >
-                    <Input
-                      id={fieldName}
-                      placeholder={placeholder}
-                      {...register(fieldName)}
-                      aria-invalid={!!fieldError}
-                    />
-                  </ProfileFormField>
-                );
-              })}
             </section>
 
             {/* Profile Settings */}
