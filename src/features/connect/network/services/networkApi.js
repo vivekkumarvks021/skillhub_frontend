@@ -2,13 +2,13 @@ import { baseApi } from "@/services/baseApi";
 
 const NETWORK_URL = "/connect/network";
 
-const NETWORK_TAGS = {
+export const NETWORK_TAGS = Object.freeze({
   PEOPLE: "NetworkPeople",
   INVITATIONS: "NetworkInvitations",
   CONNECTIONS: "NetworkConnections",
   MUTUAL: "NetworkMutualConnections",
   BLOCKED: "NetworkBlockedUsers",
-};
+});
 
 const connectionTags = [
   NETWORK_TAGS.PEOPLE,

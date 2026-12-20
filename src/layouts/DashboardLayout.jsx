@@ -1,9 +1,15 @@
-import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { useState, useCallback } from "react";
+
+import { Outlet, useNavigate } from "react-router-dom";
+
+import { useQueryClient } from "@tanstack/react-query";
 
 import DashboardHeader from "@/features/dashboard/components/DashboardHeader";
 import DashboardSidebar from "@/features/dashboard/components/DashboardSidebar";
 
+import ChatSocketManager from "@/features/connect/chat/components/ChatSocketManager";
+
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 import {
@@ -14,15 +20,25 @@ import {
 } from "@/components/ui/sheet";
 
 export default function DashboardLayout() {
+  const navigate = useNavigate();
+
+  const queryClient = useQueryClient();
+
+  const { data: user } = useCurrentUser();
+
   const isDesktop = useMediaQuery("(min-width: 768px)");
 
   const isMobile = !isDesktop;
+
+  // ==================== Sidebar State ====================
 
   // Desktop sidebar state
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   // Mobile sidebar state
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  // ==================== Sidebar Actions ====================
 
   const handleToggleSidebar = () => {
     if (isMobile) {
@@ -36,8 +52,35 @@ export default function DashboardLayout() {
     setIsMobileSidebarOpen(false);
   };
 
+  // ==================== Invalid Session Handler ====================
+
+  const handleSessionInvalid = useCallback(async () => {
+    try {
+      // Cancel ongoing React Query requests
+      await queryClient.cancelQueries();
+    } catch (error) {
+      console.error("Failed to cancel queries:", error.message);
+    }
+
+    // Clear React Query cache
+    queryClient.clear();
+
+    // Explicitly mark user as unauthenticated
+    queryClient.setQueryData(["currentUser"], null);
+
+    // Redirect to login
+    navigate("/login", {
+      replace: true,
+    });
+  }, [queryClient, navigate]);
+
+  // ==================== UI ====================
+
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
+      {/* Global Chat Socket Manager */}
+      <ChatSocketManager user={user} onSessionInvalid={handleSessionInvalid} />
+
       {/* Dashboard Header */}
       <DashboardHeader
         isSidebarOpen={isMobile ? isMobileSidebarOpen : isSidebarOpen}

@@ -14,14 +14,22 @@ import InvitationsPage from "../network/pages/InvitationsPage";
 import MyConnectionsPage from "../network/pages/MyConnectionsPage";
 import BlockedUsersPage from "../network/pages/BlockedUsersPage";
 
+// Chat Layout and Page
+import ChatLayout from "../chat/layouts/ChatLayout";
+import ChatPage from "../chat/pages/ChatPage";
+
 export const connectRoutes = [
+  // Feed
   {
     index: true,
     element: <ConnectFeedPage />,
   },
+
+  // My Network
   {
     path: "network",
     element: <NetworkLayout />,
+
     children: [
       {
         index: true,
@@ -45,14 +53,33 @@ export const connectRoutes = [
       },
     ],
   },
+
+  // Messaging
+  {
+    path: "chat",
+    element: <ChatLayout />,
+
+    children: [
+      {
+        path: ":conversationId",
+        element: <ChatPage />,
+      },
+    ],
+  },
+
+  // Jobs
   {
     path: "jobs",
     element: <ConnectJobsPage />,
   },
+
+  // Create Professional Profile
   {
     path: "profile/create",
     element: <CreateProfessionalProfilePage />,
   },
+
+  // My Professional Profile
   {
     path: "profile/me",
     element: <ProfessionalProfilePage />,

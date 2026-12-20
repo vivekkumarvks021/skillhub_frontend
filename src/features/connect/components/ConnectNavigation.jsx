@@ -1,9 +1,18 @@
 import { NavLink } from "react-router-dom";
-import { House, UsersRound, BriefcaseBusiness } from "lucide-react";
-import { UserRound } from "lucide-react";
+
+import {
+  House,
+  UsersRound,
+  MessagesSquare,
+  BriefcaseBusiness,
+  UserRound,
+} from "lucide-react";
+
 import { cn } from "@/lib/utils";
 
 const CONNECT_BASE_PATH = "/dashboard/connect";
+
+// ==================== Navigation Configuration ====================
 
 const navigation = [
   {
@@ -20,6 +29,12 @@ const navigation = [
     icon: UsersRound,
   },
   {
+    id: "chat",
+    label: "Messaging",
+    path: `${CONNECT_BASE_PATH}/chat`,
+    icon: MessagesSquare,
+  },
+  {
     id: "jobs",
     label: "Jobs",
     path: `${CONNECT_BASE_PATH}/jobs`,
@@ -32,6 +47,8 @@ const navigation = [
     icon: UserRound,
   },
 ];
+
+// ==================== Connect Navigation ====================
 
 const ConnectNavigation = () => {
   return (
