@@ -1,4 +1,4 @@
-import { Loader2, MessageSquare, ArrowDown } from "lucide-react";
+import { Loader2, MessageSquare, ArrowDown, ChevronUp } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -19,7 +19,20 @@ const MessageList = ({
   onScroll,
   hasNewMessages = false,
   onScrollToBottom,
+
+  // Pagination props
+  hasMore = false,
+  isLoadingOlder = false,
+  isRefreshingHistory = false,
+  historyError,
+  onLoadOlder,
+  onRetryHistory,
 }) => {
+  // ==================== Derived State ====================
+
+  const isPaginationDisabled =
+    isLoadingOlder || isRefreshingHistory || isFetching;
+
   // ==================== Loading State ====================
 
   if (isLoading || (isFetching && !messages.length && !isError)) {
@@ -83,6 +96,90 @@ const MessageList = ({
     );
   }
 
+  // ==================== Render Pagination ====================
+
+  const renderPagination = () => {
+    // Pagination error
+    if (historyError) {
+      return (
+        <div className="flex flex-col items-center gap-2 py-3">
+          <p role="alert" className="text-center text-xs text-red-600">
+            {historyError?.data?.message ||
+              historyError?.message ||
+              "Unable to load message history"}
+          </p>
+
+          {onRetryHistory && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isPaginationDisabled}
+              onClick={onRetryHistory}
+            >
+              Retry
+            </Button>
+          )}
+        </div>
+      );
+    }
+
+    // Loading older messages
+    if (isLoadingOlder) {
+      return (
+        <div
+          role="status"
+          className="flex items-center justify-center gap-2 py-3"
+        >
+          <Loader2 className="size-4 animate-spin text-indigo-600" />
+
+          <span className="text-xs text-slate-500">
+            Loading older messages...
+          </span>
+        </div>
+      );
+    }
+
+    // Load older messages button
+    if (hasMore && onLoadOlder) {
+      return (
+        <div className="flex justify-center py-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isPaginationDisabled}
+            onClick={onLoadOlder}
+            className="gap-2 rounded-full text-xs"
+          >
+            {isRefreshingHistory ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <ChevronUp className="size-4" />
+            )}
+
+            {isRefreshingHistory
+              ? "Updating history..."
+              : "Load older messages"}
+          </Button>
+        </div>
+      );
+    }
+
+    // History beginning
+    return (
+      <div className="flex items-center justify-center gap-3 py-4">
+        <div className="h-px max-w-16 flex-1 bg-slate-200" />
+
+        <p className="text-center text-[11px] text-slate-400">
+          Beginning of conversation
+        </p>
+
+        <div className="h-px max-w-16 flex-1 bg-slate-200" />
+      </div>
+    );
+  };
+
   // ==================== Message History ====================
 
   return (
@@ -92,15 +189,17 @@ const MessageList = ({
         ref={scrollRef}
         onScroll={onScroll}
         aria-label="Message history"
-        className="min-h-0 flex-1 overflow-y-auto p-4 md:p-5"
+        className="min-h-0 flex-1 overflow-y-auto p-4 md:p-5 [overflow-anchor:none]"
       >
         <div className="flex min-h-full flex-col justify-end gap-3">
+          {/* Older Messages Pagination */}
+          {renderPagination()}
+
+          {/* Message List */}
           {messages.map((message) => (
-            <MessageBubble
-              key={message._id}
-              message={message}
-              isGroup={isGroup}
-            />
+            <div key={message._id} data-message-id={String(message._id)}>
+              <MessageBubble message={message} isGroup={isGroup} />
+            </div>
           ))}
         </div>
       </div>

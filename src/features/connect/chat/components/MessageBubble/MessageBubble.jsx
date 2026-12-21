@@ -1,5 +1,7 @@
 import { Paperclip } from "lucide-react";
 
+import MessageReceiptIndicator from "../MessageReceiptIndicator/MessageReceiptIndicator";
+
 const MessageBubble = ({ message, isGroup = false }) => {
   if (!message) return null;
 
@@ -148,9 +150,14 @@ const MessageBubble = ({ message, isGroup = false }) => {
 
         {/* Message Metadata */}
         <div className="mt-1.5 flex items-center justify-end gap-1.5 text-[10px] text-slate-500">
+          {/* Edited Indicator */}
           {isEdited && <span>Edited</span>}
 
+          {/* Timestamp */}
           <time dateTime={message.createdAt}>{formattedTime}</time>
+
+          {/* Message Receipt Indicator */}
+          <MessageReceiptIndicator message={message} isGroup={isGroup} />
         </div>
       </div>
     </div>

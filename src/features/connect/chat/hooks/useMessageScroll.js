@@ -17,6 +17,8 @@ export const useMessageScroll = ({
 
   const previousStateRef = useRef(null);
 
+  const scrollAnchorRef = useRef(null);
+
   // ==================== Local State ====================
 
   const [hasNewMessages, setHasNewMessages] = useState(false);
@@ -32,6 +34,66 @@ export const useMessageScroll = ({
     return distanceFromBottom <= SCROLL_THRESHOLD;
   }, []);
 
+  // ==================== Capture Visible Message Anchor ====================
+
+  const captureScrollAnchor = useCallback((element) => {
+    if (!element) return;
+
+    const containerTop =
+      element.getBoundingClientRect().top + element.clientTop;
+
+    const containerBottom = containerTop + element.clientHeight;
+
+    const messageElements = element.querySelectorAll("[data-message-id]");
+
+    scrollAnchorRef.current = null;
+
+    for (const messageElement of messageElements) {
+      const rect = messageElement.getBoundingClientRect();
+
+      const isVisible =
+        rect.bottom > containerTop && rect.top < containerBottom;
+
+      if (isVisible) {
+        scrollAnchorRef.current = {
+          messageId: messageElement.dataset.messageId,
+
+          offset: rect.top - containerTop,
+        };
+
+        break;
+      }
+    }
+  }, []);
+
+  // ==================== Restore Visible Message Anchor ====================
+
+  const restoreScrollAnchor = useCallback((element) => {
+    const anchor = scrollAnchorRef.current;
+
+    if (!element || !anchor) return false;
+
+    const messageElements = element.querySelectorAll("[data-message-id]");
+
+    const anchorElement = Array.from(messageElements).find(
+      (messageElement) => messageElement.dataset.messageId === anchor.messageId,
+    );
+
+    if (!anchorElement) return false;
+
+    const containerTop =
+      element.getBoundingClientRect().top + element.clientTop;
+
+    const currentOffset =
+      anchorElement.getBoundingClientRect().top - containerTop;
+
+    const offsetDifference = currentOffset - anchor.offset;
+
+    element.scrollTop += offsetDifference;
+
+    return true;
+  }, []);
+
   // ==================== Scroll To Bottom ====================
 
   const scrollToBottom = useCallback(() => {
@@ -44,7 +106,9 @@ export const useMessageScroll = ({
     isNearBottomRef.current = true;
 
     setHasNewMessages(false);
-  }, []);
+
+    captureScrollAnchor(element);
+  }, [captureScrollAnchor]);
 
   // ==================== Handle User Scroll ====================
 
@@ -56,12 +120,22 @@ export const useMessageScroll = ({
 
       isNearBottomRef.current = isNearBottom;
 
-      // User has reached the latest messages
+      // Remember currently visible message
+      captureScrollAnchor(element);
+
+      // Update previous scroll measurements
+      if (previousStateRef.current?.element === element) {
+        previousStateRef.current.scrollTop = element.scrollTop;
+
+        previousStateRef.current.scrollHeight = element.scrollHeight;
+      }
+
+      // User reached latest messages
       if (isNearBottom) {
         setHasNewMessages(false);
       }
     },
-    [checkIsNearBottom],
+    [checkIsNearBottom, captureScrollAnchor],
   );
 
   // ==================== Message Scroll Lifecycle ====================
@@ -69,11 +143,14 @@ export const useMessageScroll = ({
   useLayoutEffect(() => {
     const element = scrollRef.current;
 
-    const previousState = previousStateRef.current;
-
     // Reset state when conversation changes
-    if (previousState && previousState.conversationId !== conversationId) {
+    if (
+      previousStateRef.current &&
+      previousStateRef.current.conversationId !== conversationId
+    ) {
       previousStateRef.current = null;
+
+      scrollAnchorRef.current = null;
 
       isNearBottomRef.current = true;
 
@@ -83,59 +160,93 @@ export const useMessageScroll = ({
     // Wait until message history is ready
     if (!isReady || !element) return;
 
+    const firstMessageId = messages[0]?._id || null;
+
     const lastMessage = messages[messages.length - 1];
 
     const lastMessageId = lastMessage?._id || null;
 
-    const currentState = previousStateRef.current;
+    const previousState = previousStateRef.current;
 
     // ==================== Initial Scroll ====================
 
     const shouldInitialize =
-      !currentState ||
-      currentState.conversationId !== conversationId ||
-      currentState.element !== element;
+      !previousState ||
+      previousState.conversationId !== conversationId ||
+      previousState.element !== element;
 
     if (shouldInitialize) {
       scrollToBottom();
+    } else {
+      // ==================== Detect Message Changes ====================
 
-      previousStateRef.current = {
-        conversationId,
-        lastMessageId,
-        element,
-      };
+      const hasLatestMessageChanged =
+        Boolean(lastMessageId) && lastMessageId !== previousState.lastMessageId;
 
-      return;
-    }
+      const hasOlderMessagesPrepended =
+        Boolean(previousState.firstMessageId) &&
+        firstMessageId !== previousState.firstMessageId &&
+        messages.some(
+          (message) => message._id === previousState.firstMessageId,
+        );
 
-    // ==================== Detect New Message ====================
+      const hasLayoutChanged =
+        previousState.messages !== messages ||
+        previousState.scrollHeight !== element.scrollHeight;
 
-    const hasLatestMessageChanged =
-      lastMessageId && lastMessageId !== currentState.lastMessageId;
+      const wasNearBottom = isNearBottomRef.current;
 
-    if (hasLatestMessageChanged) {
-      const isOwnMessage = lastMessage.isMine === true;
+      const isOwnMessage = lastMessage?.isMine === true;
 
-      if (isOwnMessage || isNearBottomRef.current) {
-        // Scroll for own messages or when already near bottom
+      // ==================== New Message Auto Scroll ====================
+
+      if (hasLatestMessageChanged && (isOwnMessage || wasNearBottom)) {
         scrollToBottom();
-      } else {
-        // Preserve position while reading previous messages
-        setHasNewMessages(true);
       }
-    } else if (isNearBottomRef.current && !checkIsNearBottom(element)) {
-      // Keep bottom position when existing content changes height
-      scrollToBottom();
+
+      // ==================== Preserve Scroll Position ====================
+      else if (
+        hasOlderMessagesPrepended ||
+        (!wasNearBottom && hasLayoutChanged)
+      ) {
+        const restored = restoreScrollAnchor(element);
+
+        // Fallback when the original anchor is unavailable
+        if (!restored && hasOlderMessagesPrepended) {
+          const heightDifference =
+            element.scrollHeight - previousState.scrollHeight;
+
+          element.scrollTop = previousState.scrollTop + heightDifference;
+        }
+
+        // Incoming message while reading older messages
+        if (hasLatestMessageChanged) {
+          setHasNewMessages(true);
+        }
+      }
+
+      // ==================== Keep Bottom Position ====================
+      else if (wasNearBottom && hasLayoutChanged) {
+        scrollToBottom();
+      }
     }
 
-    // ==================== Save Previous State ====================
+    // ==================== Save Latest Scroll Information ====================
+
+    isNearBottomRef.current = checkIsNearBottom(element);
+
+    captureScrollAnchor(element);
 
     previousStateRef.current = {
       conversationId,
+      firstMessageId,
       lastMessageId,
+      messages,
       element,
+      scrollHeight: element.scrollHeight,
+      scrollTop: element.scrollTop,
     };
-  }, [conversationId, messages, isReady, scrollToBottom, checkIsNearBottom]);
+  });
 
   // ==================== Return ====================
 

@@ -4,7 +4,15 @@ import { Send, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
-const MessageComposer = ({ onSend, disabled = false, disabledReason = "" }) => {
+const MessageComposer = ({
+  onSend,
+  disabled = false,
+  disabledReason = "",
+
+  // Typing callbacks
+  onTypingChange,
+  onStopTyping,
+}) => {
   // ==================== Local State ====================
 
   const [content, setContent] = useState("");
@@ -40,11 +48,22 @@ const MessageComposer = ({ onSend, disabled = false, disabledReason = "" }) => {
   // ==================== Handle Input ====================
 
   const handleChange = (event) => {
-    setContent(event.target.value);
+    const nextContent = event.target.value;
+
+    setContent(nextContent);
+
+    // Notify typing hook
+    onTypingChange?.(nextContent);
 
     if (actionError) {
       setActionError("");
     }
+  };
+
+  // ==================== Handle Input Blur ====================
+
+  const handleBlur = () => {
+    onStopTyping?.();
   };
 
   // ==================== Send Message ====================
@@ -60,12 +79,15 @@ const MessageComposer = ({ onSend, disabled = false, disabledReason = "" }) => {
     setActionError("");
 
     try {
+      // Stop typing before sending message
+      onStopTyping?.();
+
       await onSend(messageContent);
 
       // Clear input only after successful send
       setContent("");
     } catch (error) {
-      // Preserve message content if sending fails
+      // Preserve message content if send fails
       setActionError(
         error?.data?.message ||
           error?.message ||
@@ -133,8 +155,9 @@ const MessageComposer = ({ onSend, disabled = false, disabledReason = "" }) => {
             disabled={isInputDisabled}
             onChange={handleChange}
             onKeyDown={handleKeyDown}
+            onBlur={handleBlur}
             className="
-              block min-h-[44px] max-h-32 w-full
+              block min-h-11 max-h-32 w-full
               resize-none overflow-y-auto
               bg-transparent px-4 py-3
               text-sm leading-5 text-slate-800

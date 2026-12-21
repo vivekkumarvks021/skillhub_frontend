@@ -9,26 +9,24 @@ import { Button } from "@/components/ui/button";
 import ChatHeader from "../components/ChatHeader/ChatHeader";
 import MessageList from "../components/MessageList/MessageList";
 import MessageComposer from "../components/MessageComposer/MessageComposer";
+import TypingIndicator from "../components/TypingIndicator/TypingIndicator";
 
 import { useConversationRoom } from "../hooks/useConversationRoom";
 import { useSendMessage } from "../hooks/useSendMessage";
 import { useMessageScroll } from "../hooks/useMessageScroll";
+import { useConversationMessages } from "../hooks/useConversationMessages";
+import { useMessageReceipts } from "../hooks/useMessageReceipts";
+import { useMarkConversationAsRead } from "../hooks/useMarkConversationAsRead";
+import { useTypingEmitter } from "../hooks/useTypingEmitter";
+import { useTypingUsers } from "../hooks/useTypingUsers";
 
-import {
-  useGetConversationDetailsQuery,
-  useGetMessagesQuery,
-} from "../services/chatApi";
+import { useGetConversationDetailsQuery } from "../services/chatApi";
 
-import {
-  CHAT_PAGINATION,
-  CONVERSATION_TYPE,
-} from "../constants/chat.constants";
+import { CONVERSATION_TYPE } from "../constants/chat.constants";
 
 import { selectIsUserOnline } from "../store/chatSlice";
 
 const CHAT_PATH = "/dashboard/connect/chat";
-
-const EMPTY_MESSAGES = [];
 
 // ==================== Chat Page ====================
 
@@ -47,9 +45,7 @@ const ChatPage = () => {
     error: conversationError,
     refetch: refetchConversation,
   } = useGetConversationDetailsQuery(
-    {
-      conversationId,
-    },
+    { conversationId },
     {
       skip: !conversationId,
     },
@@ -57,27 +53,30 @@ const ChatPage = () => {
 
   const conversation = conversationResponse?.data;
 
-  // ==================== Fetch Messages ====================
+  // ==================== Fetch Conversation Messages ====================
 
   const {
-    currentData: messagesResponse,
+    messages,
+
     isLoading: isMessagesLoading,
     isFetching: isMessagesFetching,
     isError: isMessagesError,
     error: messagesError,
-    refetch: refetchMessages,
-  } = useGetMessagesQuery(
-    {
-      conversationId,
-      limit: CHAT_PAGINATION.MESSAGES_LIMIT,
-      cursor: null,
-    },
-    {
-      skip: !conversationId || !conversation || isConversationError,
-    },
-  );
 
-  const messages = messagesResponse?.data || EMPTY_MESSAGES;
+    hasMore,
+    isLoadingOlder,
+    isRefreshingHistory,
+    historyError,
+    isReady: isMessagesReady,
+
+    loadOlderMessages,
+    retryHistory,
+    refetch: refetchMessages,
+  } = useConversationMessages(conversationId, {
+    enabled: Boolean(conversation) && !isConversationError,
+
+    membershipKey: conversation?.joinedAt || "",
+  });
 
   // ==================== Derived State ====================
 
@@ -107,6 +106,33 @@ const ChatPage = () => {
     enabled: isMessagingEnabled,
   });
 
+  // ==================== Typing Emitter ====================
+
+  const { notifyTyping, stopTyping } = useTypingEmitter(conversationId, {
+    enabled: isMessagingEnabled,
+  });
+
+  // ==================== Active Typing Users ====================
+
+  const { typingUsers } = useTypingUsers(conversation, {
+    enabled: isMessagingEnabled,
+  });
+
+  // ==================== Receipt Permission ====================
+
+  const isReceiptEnabled =
+    isMessagingEnabled && isMessagesReady && !isMessagesError;
+
+  // ==================== Delivery Receipts ====================
+
+  useMessageReceipts(conversationId, {
+    messages,
+
+    enabled: isReceiptEnabled,
+
+    membershipKey: conversation?.joinedAt || "",
+  });
+
   // ==================== Message Scroll ====================
 
   const { scrollRef, handleScroll, scrollToBottom, hasNewMessages } =
@@ -116,13 +142,23 @@ const ChatPage = () => {
       messages,
 
       isReady:
-        Boolean(conversation) &&
-        Boolean(messagesResponse) &&
+        isMessagesReady &&
         !isConversationError &&
-        !isMessagesError &&
         !isMessagesLoading &&
         !(isMessagesFetching && !messages.length),
     });
+
+  // ==================== Read Receipts ====================
+
+  useMarkConversationAsRead(conversationId, {
+    messages,
+
+    scrollRef,
+
+    enabled: isReceiptEnabled,
+
+    membershipKey: conversation?.joinedAt || "",
+  });
 
   // ==================== Composer Status ====================
 
@@ -207,11 +243,22 @@ const ChatPage = () => {
         error={messagesError}
         onRetry={refetchMessages}
         canSendMessages={canSendMessages}
+        // Scroll
         scrollRef={scrollRef}
         onScroll={handleScroll}
         hasNewMessages={hasNewMessages}
         onScrollToBottom={scrollToBottom}
+        // Pagination
+        hasMore={hasMore}
+        isLoadingOlder={isLoadingOlder}
+        isRefreshingHistory={isRefreshingHistory}
+        historyError={historyError}
+        onLoadOlder={loadOlderMessages}
+        onRetryHistory={retryHistory}
       />
+
+      {/* Typing Indicator */}
+      {isMessagingEnabled && <TypingIndicator typingUsers={typingUsers} />}
 
       {/* Conversation Room Error */}
       {canSendMessages && roomError && (
@@ -241,6 +288,8 @@ const ChatPage = () => {
           onSend={sendMessage}
           disabled={isComposerDisabled}
           disabledReason={getComposerDisabledReason()}
+          onTypingChange={notifyTyping}
+          onStopTyping={stopTyping}
         />
       ) : (
         <div className="shrink-0 border-t bg-slate-100 p-4 text-center">
