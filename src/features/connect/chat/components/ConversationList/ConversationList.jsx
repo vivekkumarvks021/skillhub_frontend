@@ -12,7 +12,12 @@ import { Button } from "@/components/ui/button";
 
 import { useGetMyConversationsQuery } from "../../services/chatApi";
 
-import { CHAT_PAGINATION } from "../../constants/chat.constants";
+import {
+  CHAT_PAGINATION,
+  CONVERSATION_TYPE,
+} from "../../constants/chat.constants";
+
+import { usePresenceSnapshot } from "../../hooks/usePresenceSnapshot";
 
 import ConversationItem from "../ConversationItem/ConversationItem";
 
@@ -83,6 +88,20 @@ const ConversationList = ({
 
   const showSkeleton =
     isUninitialized || isLoading || (isFetching && !currentData);
+
+  // ==================== Presence Synchronization ====================
+
+  const participantIds = conversations
+    .filter(
+      (conversation) =>
+        conversation.type === CONVERSATION_TYPE.DIRECT &&
+        conversation.participant?._id,
+    )
+    .map((conversation) => conversation.participant._id);
+
+  usePresenceSnapshot(participantIds, {
+    enabled: Boolean(currentUserId) && !showSkeleton && !isError,
+  });
 
   // ==================== Filter Handler ====================
 

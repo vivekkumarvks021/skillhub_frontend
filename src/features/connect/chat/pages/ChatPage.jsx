@@ -19,10 +19,14 @@ import { useMessageReceipts } from "../hooks/useMessageReceipts";
 import { useMarkConversationAsRead } from "../hooks/useMarkConversationAsRead";
 import { useTypingEmitter } from "../hooks/useTypingEmitter";
 import { useTypingUsers } from "../hooks/useTypingUsers";
+import { usePresenceSnapshot } from "../hooks/usePresenceSnapshot";
 
 import { useGetConversationDetailsQuery } from "../services/chatApi";
 
-import { CONVERSATION_TYPE } from "../constants/chat.constants";
+import {
+  CONVERSATION_TYPE,
+  CHAT_ATTACHMENT_POLICY,
+} from "../constants/chat.constants";
 
 import { selectIsUserOnline } from "../store/chatSlice";
 
@@ -84,11 +88,21 @@ const ChatPage = () => {
 
   const participantId = conversation?.participant?._id;
 
+  const canSendMessages = conversation?.permissions?.canSendMessages === true;
+
+  // ==================== Presence Synchronization ====================
+
+  usePresenceSnapshot(participantId ? [String(participantId)] : [], {
+    enabled:
+      Boolean(conversation) &&
+      !isGroup &&
+      canSendMessages &&
+      !isConversationError,
+  });
+
   const isOnline = useSelector((state) =>
     selectIsUserOnline(state, isGroup ? null : participantId),
   );
-
-  const canSendMessages = conversation?.permissions?.canSendMessages === true;
 
   // ==================== Conversation Room ====================
 
@@ -102,7 +116,16 @@ const ChatPage = () => {
   const isMessagingEnabled =
     canSendMessages && !isConversationError && isConnected && isRoomJoined;
 
-  const { sendMessage } = useSendMessage(conversationId, {
+  const {
+    sendMessage,
+
+    // NEW: Send messages with attachments
+    sendMessageWithAttachments,
+
+    // NEW: Attachment upload state
+    isUploading,
+    uploadProgress,
+  } = useSendMessage(conversationId, {
     enabled: isMessagingEnabled,
   });
 
@@ -285,9 +308,18 @@ const ChatPage = () => {
       {canSendMessages ? (
         <MessageComposer
           key={conversationId}
+          // Message actions
           onSend={sendMessage}
+          onSendWithAttachments={sendMessageWithAttachments}
+          // Attachment configuration
+          attachmentPolicy={CHAT_ATTACHMENT_POLICY}
+          // Upload state
+          isUploading={isUploading}
+          uploadProgress={uploadProgress}
+          // Composer status
           disabled={isComposerDisabled}
           disabledReason={getComposerDisabledReason()}
+          // Typing callbacks
           onTypingChange={notifyTyping}
           onStopTyping={stopTyping}
         />

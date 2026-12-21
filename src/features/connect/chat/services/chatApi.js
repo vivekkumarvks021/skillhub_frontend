@@ -454,14 +454,40 @@ export const chatApi = baseApi
       // Attachment Management
       // ==================================================
 
+      // ==================== Get Pending Message Deliveries ====================
+
+      getPendingMessageDeliveries: builder.query({
+        query: ({ limit = 50, cursor = null } = {}) => ({
+          url: "/connect/chat/receipts/pending",
+
+          method: "GET",
+
+          params: {
+            limit,
+
+            ...(cursor && { cursor }),
+          },
+        }),
+
+        keepUnusedDataFor: 0,
+      }),
+
       // ==================== Upload Message Attachment ====================
 
       uploadMessageAttachment: builder.mutation({
-        query: ({ conversationId, formData }) => ({
-          url: `${conversationUrl(conversationId)}/attachments`,
-          method: "POST",
-          body: formData,
-        }),
+        query: ({ conversationId, file }) => {
+          const formData = new FormData();
+
+          formData.append("file", file);
+
+          return {
+            url: `/connect/chat/conversations/${conversationId}/attachments`,
+
+            method: "POST",
+
+            body: formData,
+          };
+        },
       }),
     }),
 
@@ -516,4 +542,7 @@ export const {
 
   // Attachment management
   useUploadMessageAttachmentMutation,
+
+  useGetPendingMessageDeliveriesQuery,
+  useLazyGetPendingMessageDeliveriesQuery,
 } = chatApi;

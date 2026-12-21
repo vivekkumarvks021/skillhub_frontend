@@ -35,6 +35,10 @@ import {
   resetChatState,
 } from "../store/chatSlice";
 
+import { createBackgroundDeliveryQueue } from "../utils/backgroundDelivery.utils";
+
+import { createPendingDeliverySync } from "../utils/pendingDeliverySync.utils";
+
 // ==================== Presence Synchronization Version ====================
 
 let presenceSyncGeneration = 0;
@@ -56,6 +60,16 @@ export const registerChatSocketEvents = ({
   let hasBeenReady = false;
   let syncGeneration = 0;
   let disposed = false;
+
+  // Background message delivery queue
+  const backgroundDeliveryQueue = createBackgroundDeliveryQueue();
+
+  // Pending message delivery synchronization
+  const pendingDeliverySync = createPendingDeliverySync({
+    dispatch,
+
+    enqueueDelivery: (payload) => backgroundDeliveryQueue.enqueue(payload),
+  });
 
   const EVENTS = CHAT_SOCKET_EVENTS;
   const STATUS = SOCKET_CONNECTION_STATUS;
@@ -79,6 +93,12 @@ export const registerChatSocketEvents = ({
   };
 
   const handleDisconnect = () => {
+    // NEW: Stop pending delivery synchronization
+    pendingDeliverySync.stop();
+
+    // Stop pending background deliveries
+    backgroundDeliveryQueue.stop();
+
     invalidatePresenceSnapshots();
 
     syncGeneration += 1;
@@ -91,12 +111,19 @@ export const registerChatSocketEvents = ({
   };
 
   const handleConnectError = (error) => {
+    // NEW: Stop pending delivery synchronization
+    pendingDeliverySync.stop();
+
+    // Stop pending background deliveries
+    backgroundDeliveryQueue.stop();
+
     invalidatePresenceSnapshots();
 
     syncGeneration += 1;
 
     if (error?.data?.statusCode === 401) {
       handleInvalidSession("unauthorized");
+
       return;
     }
 
@@ -120,6 +147,9 @@ export const registerChatSocketEvents = ({
 
     const currentGeneration = ++syncGeneration;
 
+    // Start authenticated background delivery queue
+    backgroundDeliveryQueue.start(payload?.userId);
+
     dispatch(setSocketConnectionStatus(STATUS.CONNECTED));
 
     dispatch(setChatSyncing(true));
@@ -128,6 +158,10 @@ export const registerChatSocketEvents = ({
     dispatch(chatApi.util.invalidateTags(Object.values(CHAT_TAGS)));
 
     dispatch(networkApi.util.invalidateTags(Object.values(NETWORK_TAGS)));
+
+    // NEW: Recover undelivered messages after login
+    // or reconnection
+    void pendingDeliverySync.start(payload?.userId);
 
     try {
       // Additional synchronization will be handled
@@ -154,6 +188,12 @@ export const registerChatSocketEvents = ({
   };
 
   const handleInvalidSession = (reason) => {
+    // NEW: Stop pending delivery synchronization
+    pendingDeliverySync.stop();
+
+    // Stop all pending background deliveries
+    backgroundDeliveryQueue.stop();
+
     invalidatePresenceSnapshots();
 
     syncGeneration += 1;
@@ -244,6 +284,18 @@ export const registerChatSocketEvents = ({
     dispatch(chatApi.util.invalidateTags(getMessageChangeTags(conversationId)));
   };
 
+  // ==================== Message Created ====================
+
+  const handleMessageCreated = (payload) => {
+    // Refresh conversation list and message history
+    handleMessageChange(payload);
+
+    // Automatically acknowledge incoming message delivery
+    if (isChatSocketReady()) {
+      backgroundDeliveryQueue.enqueue(payload);
+    }
+  };
+
   // ==================================================
   // Receipt Events
   // ==================================================
@@ -284,7 +336,9 @@ export const registerChatSocketEvents = ({
       dispatch(
         updateTypingStatus({
           ...payload,
+
           isTyping: false,
+
           expiresAt: null,
         }),
       );
@@ -341,9 +395,11 @@ export const registerChatSocketEvents = ({
 
     // Conversation management
     [EVENTS.CONVERSATION_CREATED, handleConversationCreated],
+
     [EVENTS.CONVERSATION_UPDATED, handleConversationChange],
 
     [EVENTS.CONVERSATION_DELETED, handleConversationAccessRevoked],
+
     [EVENTS.CONVERSATION_ACCESS_REVOKED, handleConversationAccessRevoked],
 
     // Group management
@@ -351,19 +407,22 @@ export const registerChatSocketEvents = ({
     [EVENTS.MEMBER_REMOVED, handleConversationChange],
     [EVENTS.MEMBER_LEFT, handleConversationChange],
     [EVENTS.ROLE_UPDATED, handleConversationChange],
+
     [EVENTS.OWNERSHIP_TRANSFERRED, handleConversationChange],
 
     // Messages
-    [EVENTS.MESSAGE_CREATED, handleMessageChange],
+    [EVENTS.MESSAGE_CREATED, handleMessageCreated],
     [EVENTS.MESSAGE_UPDATED, handleMessageChange],
     [EVENTS.MESSAGE_DELETED, handleMessageChange],
 
     // Message receipts
     [EVENTS.RECEIPT_UPDATED, handleReceiptUpdated],
+
     [EVENTS.CONVERSATION_UNREAD_CHANGED, handleUnreadChanged],
 
     // Presence and typing
     [EVENTS.PRESENCE_UPDATED, handlePresenceUpdated],
+
     [EVENTS.TYPING_UPDATED, handleTypingUpdated],
 
     // Network
@@ -395,6 +454,13 @@ export const registerChatSocketEvents = ({
     syncGeneration += 1;
 
     invalidatePresenceSnapshots();
+
+    // NEW: Stop pending synchronization before
+    // clearing background delivery queue
+    pendingDeliverySync.stop();
+
+    // Clear background delivery queue and timers
+    backgroundDeliveryQueue.stop();
 
     socketListeners.forEach(([event, handler]) => {
       chatSocket.off(event, handler);

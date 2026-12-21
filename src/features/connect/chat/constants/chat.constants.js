@@ -101,3 +101,18 @@ export const CHAT_SOCKET_EVENTS = Object.freeze({
   // Connection relationship events
   RELATIONSHIP_UPDATED: "connection:relationship-updated",
 });
+
+// ==================== Chat Attachment Policy ====================
+
+export const CHAT_ATTACHMENT_POLICY = Object.freeze({
+  maxFiles: 5,
+
+  maxFileSize: 10 * 1024 * 1024,
+
+  allowedMimeTypes: Object.freeze([
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "application/pdf",
+  ]),
+});
