@@ -39,7 +39,7 @@ const ReplyComposerPreview = ({ message, onCancel, disabled = false }) => {
           <div className="space-y-1">
             {/* Message Content */}
             {message.content && (
-              <p className="line-clamp-2 break-words text-xs leading-relaxed text-slate-600">
+              <p className="line-clamp-2 wrap-break-word text-xs leading-relaxed text-slate-600">
                 {message.content}
               </p>
             )}

@@ -94,7 +94,7 @@ const ChatHeader = ({
   // ==================== UI ====================
 
   return (
-    <header className="flex min-h-[72px] shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
+    <header className="flex min-h-18 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
       {/* Conversation Information */}
       <div className="flex min-w-0 items-center gap-3">
         {/* Avatar */}

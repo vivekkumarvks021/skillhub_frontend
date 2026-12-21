@@ -284,7 +284,7 @@ const CreateGroupDialog = ({ open, onOpenChange }) => {
 
           {/* Connection List */}
           {!isError && connections.length > 0 && (
-            <div className="max-h-[230px] space-y-1 overflow-y-auto">
+            <div className="max-h-57.5 space-y-1 overflow-y-auto">
               {connections.map((connection) => {
                 const user = connection.user;
 

@@ -118,7 +118,7 @@ const MessageActions = ({
       <DropdownMenuContent
         align={isOwnMessage ? "end" : "start"}
         sideOffset={6}
-        className="min-w-[170px]"
+        className="min-w-42.5"
         finalFocus={handleFinalFocus}
       >
         {/* Reply */}
@@ -155,8 +155,8 @@ const MessageActions = ({
             onClick={() => handleAction(onDelete)}
             className="
               cursor-pointer gap-2 text-red-600
-              data-[highlighted]:bg-red-50
-              data-[highlighted]:text-red-700
+              data-highlighted:bg-red-50
+              data-highlighted:text-red-700
             "
           >
             <Trash2 className="size-4" aria-hidden="true" />

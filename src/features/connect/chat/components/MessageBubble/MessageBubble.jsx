@@ -245,7 +245,10 @@ const MessageAttachmentCard = ({ attachment, conversationId }) => {
 
       {/* Download Error */}
       {downloadError && (
-        <p role="alert" className="mt-2 break-words text-[11px] text-red-600">
+        <p
+          role="alert"
+          className="mt-2 wrap-break-word text-[11px] text-red-600"
+        >
           {downloadError}
         </p>
       )}
@@ -331,7 +334,7 @@ const MessageBubble = ({
         ) : (
           <div className="space-y-1">
             {replyPreview.content && (
-              <p className="line-clamp-2 break-words text-xs text-slate-600">
+              <p className="line-clamp-2 wrap-break-word text-xs text-slate-600">
                 {replyPreview.content}
               </p>
             )}
@@ -416,7 +419,7 @@ const MessageBubble = ({
           ) : (
             <>
               {message.content && (
-                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">
+                <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-slate-800">
                   {message.content}
                 </p>
               )}

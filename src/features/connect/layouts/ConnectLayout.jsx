@@ -13,7 +13,7 @@ export default function ConnectLayout() {
   return (
     <div
       className={`
-        mx-auto w-full max-w-[1440px]
+        mx-auto w-full max-w-360
         ${isChatRoute ? "flex h-full min-h-0 flex-col gap-5" : "space-y-5"}
       `}
     >

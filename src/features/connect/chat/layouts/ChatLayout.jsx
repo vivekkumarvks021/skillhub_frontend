@@ -67,7 +67,7 @@ const ChatLayout = () => {
           h-full min-h-0 w-full
           lg:w-[320px] lg:shrink-0
           lg:border-r lg:border-slate-200
-          xl:w-[350px]
+          xl:w-87.5
           ${hasSelectedConversation ? "hidden lg:block" : "block"}
         `}
       >
