@@ -14,6 +14,9 @@ import { api } from "@/api/client";
 
 import MessageReceiptIndicator from "../MessageReceiptIndicator/MessageReceiptIndicator";
 
+import MessageActions from "../MessageActions/MessageActions";
+import "./MessageBubble.css";
+
 // ==================== Helpers ====================
 
 const formatFileSize = (bytes) => {
@@ -37,8 +40,7 @@ const formatFileSize = (bytes) => {
 const getDownloadError = async (error) => {
   const responseData = error?.response?.data;
 
-  // Axios returns error response as Blob
-  // when responseType is blob
+  // Handle Axios Blob error response
   if (responseData instanceof Blob) {
     try {
       const text = await responseData.text();
@@ -164,7 +166,6 @@ const MessageAttachmentCard = ({ attachment, conversationId }) => {
         // 7. Remove temporary download element
         link.remove();
 
-        // Give browser time to start downloading
         setTimeout(() => {
           URL.revokeObjectURL(objectUrl);
         }, 1000);
@@ -254,7 +255,23 @@ const MessageAttachmentCard = ({ attachment, conversationId }) => {
 
 // ==================== Message Bubble ====================
 
-const MessageBubble = ({ message, isGroup = false }) => {
+const MessageBubble = ({
+  message,
+  isGroup = false,
+
+  // Message action callbacks
+  onReply,
+  onEdit,
+  onDelete,
+
+  // Message action permissions
+  canReply = false,
+  canEdit = false,
+  canDelete = false,
+
+  // Disable while a message mutation is in progress
+  actionsDisabled = false,
+}) => {
   if (!message) return null;
 
   // ==================== Derived State ====================
@@ -360,56 +377,83 @@ const MessageBubble = ({ message, isGroup = false }) => {
         ${isMine ? "justify-end" : "justify-start"}
       `}
     >
+      {/* Message Hover Group */}
       <div
-        className={`
-          min-w-0 max-w-[85%] rounded-2xl px-3.5 py-2.5
+        className="
+          message-hover-group group/message
+          flex w-fit min-w-0 max-w-[85%]
+          items-center gap-2
           sm:max-w-[75%]
-          ${!isDeleted && attachments.length > 0 ? "w-[320px]" : ""}
-          ${
-            isMine
-              ? "rounded-br-sm bg-indigo-100"
-              : "rounded-bl-sm border border-slate-200 bg-white shadow-sm"
-          }
-        `}
+        "
       >
-        {/* Group Sender Name */}
-        {isGroup && !isMine && (
-          <p className="mb-1.5 truncate text-xs font-semibold text-indigo-600">
-            {senderName}
-          </p>
-        )}
+        {/* Message Bubble Container */}
+        <div
+          className={`
+            min-w-0 max-w-full rounded-2xl px-3.5 py-2.5
+            ${!isDeleted && attachments.length > 0 ? "w-[320px]" : ""}
+            ${
+              isMine
+                ? "rounded-br-sm bg-indigo-100"
+                : "rounded-bl-sm border border-slate-200 bg-white shadow-sm"
+            }
+          `}
+        >
+          {/* Group Sender Name */}
+          {isGroup && !isMine && (
+            <p className="mb-1.5 truncate text-xs font-semibold text-indigo-600">
+              {senderName}
+            </p>
+          )}
 
-        {/* Reply Preview */}
-        {renderReplyPreview()}
+          {/* Reply Preview */}
+          {renderReplyPreview()}
 
-        {/* Message Content */}
-        {isDeleted ? (
-          <p className="text-sm italic text-slate-500">
-            This message was deleted
-          </p>
-        ) : (
-          <>
-            {message.content && (
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">
-                {message.content}
-              </p>
-            )}
+          {/* Message Content */}
+          {isDeleted ? (
+            <p className="text-sm italic text-slate-500">
+              This message was deleted
+            </p>
+          ) : (
+            <>
+              {message.content && (
+                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">
+                  {message.content}
+                </p>
+              )}
 
-            {/* Attachments */}
-            {renderAttachments()}
-          </>
-        )}
+              {/* Attachments */}
+              {renderAttachments()}
+            </>
+          )}
 
-        {/* Message Metadata */}
-        <div className="mt-1.5 flex items-center justify-end gap-1.5 text-[10px] text-slate-500">
-          {/* Edited Indicator */}
-          {isEdited && <span>Edited</span>}
+          {/* Message Metadata */}
+          <div className="mt-1.5 flex items-center justify-end gap-1.5 text-[10px] text-slate-500">
+            {isEdited && <span>Edited</span>}
 
-          {/* Timestamp */}
-          <time dateTime={message.createdAt}>{formattedTime}</time>
+            <time dateTime={message.createdAt}>{formattedTime}</time>
 
-          {/* Message Receipt Indicator */}
-          <MessageReceiptIndicator message={message} isGroup={isGroup} />
+            <MessageReceiptIndicator message={message} isGroup={isGroup} />
+          </div>
+        </div>
+
+        {/* ==================== Message Actions ==================== */}
+
+        <div
+          className={`
+            message-actions-visibility shrink-0
+            ${isMine ? "order-first" : ""}
+          `}
+        >
+          <MessageActions
+            message={message}
+            canReply={canReply}
+            canEdit={canEdit}
+            canDelete={canDelete}
+            onReply={onReply}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            disabled={actionsDisabled}
+          />
         </div>
       </div>
     </div>

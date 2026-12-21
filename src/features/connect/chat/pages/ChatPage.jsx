@@ -1,3 +1,5 @@
+import { useState, useEffect } from "react";
+
 import { useParams, useNavigate } from "react-router-dom";
 
 import { useSelector } from "react-redux";
@@ -5,6 +7,7 @@ import { useSelector } from "react-redux";
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import CommonDialog from "@/components/common/CommonDialog";
 
 import ChatHeader from "../components/ChatHeader/ChatHeader";
 import MessageList from "../components/MessageList/MessageList";
@@ -13,6 +16,7 @@ import TypingIndicator from "../components/TypingIndicator/TypingIndicator";
 
 import { useConversationRoom } from "../hooks/useConversationRoom";
 import { useSendMessage } from "../hooks/useSendMessage";
+import { useMessageMutations } from "../hooks/useMessageMutations";
 import { useMessageScroll } from "../hooks/useMessageScroll";
 import { useConversationMessages } from "../hooks/useConversationMessages";
 import { useMessageReceipts } from "../hooks/useMessageReceipts";
@@ -39,6 +43,18 @@ const ChatPage = () => {
 
   const navigate = useNavigate();
 
+  // ==================== Reply State ====================
+
+  const [replySelection, setReplySelection] = useState(null);
+
+  // ==================== Edit / Delete State ====================
+
+  const [editSelection, setEditSelection] = useState(null);
+
+  const [deleteSelection, setDeleteSelection] = useState(null);
+
+  const [deleteError, setDeleteError] = useState(null);
+
   // ==================== Fetch Conversation Details ====================
 
   const {
@@ -56,6 +72,8 @@ const ChatPage = () => {
   );
 
   const conversation = conversationResponse?.data;
+
+  const membershipKey = conversation?.joinedAt || "";
 
   // ==================== Fetch Conversation Messages ====================
 
@@ -79,7 +97,7 @@ const ChatPage = () => {
   } = useConversationMessages(conversationId, {
     enabled: Boolean(conversation) && !isConversationError,
 
-    membershipKey: conversation?.joinedAt || "",
+    membershipKey,
   });
 
   // ==================== Derived State ====================
@@ -111,19 +129,20 @@ const ChatPage = () => {
       enabled: canSendMessages && !isConversationError,
     });
 
-  // ==================== Send Message ====================
+  // ==================== Messaging Permission ====================
 
   const isMessagingEnabled =
     canSendMessages && !isConversationError && isConnected && isRoomJoined;
 
+  // ==================== Send Message ====================
+
   const {
     sendMessage,
 
-    // NEW: Send messages with attachments
     sendMessageWithAttachments,
 
-    // NEW: Attachment upload state
     isUploading,
+
     uploadProgress,
   } = useSendMessage(conversationId, {
     enabled: isMessagingEnabled,
@@ -134,6 +153,279 @@ const ChatPage = () => {
   const { notifyTyping, stopTyping } = useTypingEmitter(conversationId, {
     enabled: isMessagingEnabled,
   });
+
+  // ==================== Message Mutations ====================
+
+  const { editMessage, deleteMessage, isUpdating, isDeleting, isMutating } =
+    useMessageMutations(conversationId, {
+      enabled: isMessagingEnabled,
+    });
+
+  // ==================== Selection Validation ====================
+
+  const belongsToConversation = (selection) =>
+    Boolean(selection) &&
+    selection.conversationId === conversationId &&
+    selection.membershipKey === membershipKey;
+
+  // ==================== Selected Edit Message ====================
+
+  // Preserve original updatedAt for optimistic concurrency
+  const editingMessage = belongsToConversation(editSelection)
+    ? editSelection.message
+    : null;
+
+  // ==================== Selected Delete Message ====================
+
+  const deletingMessage = belongsToConversation(deleteSelection)
+    ? deleteSelection.message
+    : null;
+
+  const activeDeleteError =
+    deleteError && deleteError.selection === deleteSelection
+      ? deleteError.message
+      : "";
+
+  // ==================== Message Ownership Validation ====================
+
+  const canSelectOwnMessage = (message) =>
+    isMessagingEnabled &&
+    !isMutating &&
+    !isUploading &&
+    Boolean(message?._id) &&
+    message.isMine === true &&
+    !message.isDeleted &&
+    typeof message.updatedAt === "string" &&
+    !Number.isNaN(Date.parse(message.updatedAt)) &&
+    String(message.conversation) === String(conversationId);
+
+  // ==================== Handle Edit ====================
+
+  const handleEdit = (message) => {
+    if (!canSelectOwnMessage(message) || deletingMessage) {
+      return;
+    }
+
+    // Stop typing before entering edit mode
+    stopTyping();
+
+    setEditSelection({
+      conversationId,
+
+      membershipKey,
+
+      message,
+    });
+  };
+
+  // ==================== Cancel Edit ====================
+
+  const handleCancelEdit = () => {
+    if (isUpdating) return;
+
+    setEditSelection(null);
+  };
+
+  // ==================== Update Message ====================
+
+  const handleUpdateMessage = async (content) => {
+    if (!editingMessage || !isMessagingEnabled) {
+      throw new Error("Message editing is unavailable.");
+    }
+
+    const currentSelection = editSelection;
+
+    const result = await editMessage({
+      messageId: editingMessage._id,
+
+      content,
+
+      expectedUpdatedAt: editingMessage.updatedAt,
+    });
+
+    // Clear edit selection only after successful update
+    setEditSelection((previous) =>
+      previous === currentSelection ? null : previous,
+    );
+
+    return result;
+  };
+
+  // ==================== Handle Delete ====================
+
+  const handleDelete = (message) => {
+    if (!canSelectOwnMessage(message)) {
+      return;
+    }
+
+    setDeleteError(null);
+
+    setDeleteSelection({
+      conversationId,
+
+      membershipKey,
+
+      message,
+    });
+  };
+
+  // ==================== Cancel Delete ====================
+
+  const handleCancelDelete = () => {
+    if (isDeleting) return;
+
+    setDeleteSelection(null);
+
+    setDeleteError(null);
+  };
+
+  // ==================== Confirm Delete ====================
+
+  const handleConfirmDelete = async () => {
+    if (!deletingMessage || !isMessagingEnabled || isMutating) {
+      return;
+    }
+
+    const currentSelection = deleteSelection;
+
+    setDeleteError(null);
+
+    try {
+      await deleteMessage({
+        messageId: deletingMessage._id,
+
+        expectedUpdatedAt: deletingMessage.updatedAt,
+      });
+
+      // Close delete confirmation after success
+      setDeleteSelection((previous) =>
+        previous === currentSelection ? null : previous,
+      );
+
+      const matchesDeletedMessage = (selection) =>
+        belongsToConversation(selection) &&
+        String(selection.message._id) === String(deletingMessage._id);
+
+      // Clear edit selection if selected message was deleted
+      setEditSelection((previous) =>
+        matchesDeletedMessage(previous) ? null : previous,
+      );
+
+      // Clear reply selection if original message was deleted
+      setReplySelection((previous) =>
+        matchesDeletedMessage(previous) ? null : previous,
+      );
+    } catch (error) {
+      setDeleteError({
+        selection: currentSelection,
+
+        message:
+          error?.data?.message || error?.message || "Unable to delete message.",
+      });
+    }
+  };
+
+  // ==================== Selected Reply Message ====================
+
+  const replyToMessage = belongsToConversation(replySelection)
+    ? messages.find((message) => message._id === replySelection.message._id) ||
+      replySelection.message
+    : null;
+
+  // ==================== Clear Selections On Conversation Change ====================
+
+  useEffect(() => {
+    setReplySelection(null);
+
+    setEditSelection(null);
+
+    setDeleteSelection(null);
+
+    setDeleteError(null);
+  }, [conversationId, membershipKey]);
+
+  // ==================== Handle Reply ====================
+
+  const handleReply = (message) => {
+    if (
+      !isMessagingEnabled ||
+      isMutating ||
+      isUploading ||
+      editingMessage ||
+      deletingMessage ||
+      !message?._id ||
+      message.isDeleted ||
+      String(message.conversation) !== String(conversationId)
+    ) {
+      return;
+    }
+
+    setReplySelection({
+      conversationId,
+
+      membershipKey,
+
+      message,
+    });
+  };
+
+  // ==================== Cancel Reply ====================
+
+  const handleCancelReply = () => {
+    setReplySelection(null);
+  };
+
+  // ==================== Send Text Message ====================
+
+  const handleSendMessage = async (content) => {
+    if (editingMessage) {
+      throw new Error("Finish or cancel editing before sending a new message.");
+    }
+
+    // Prevent replying to deleted messages
+    if (replyToMessage?.isDeleted) {
+      throw new Error("Original message was deleted. Please cancel the reply.");
+    }
+
+    const currentReply = replySelection;
+
+    const result = await sendMessage(content, {
+      replyTo: replyToMessage?._id || null,
+    });
+
+    // Clear reply selection after successful send
+    setReplySelection((previous) =>
+      previous === currentReply ? null : previous,
+    );
+
+    return result;
+  };
+
+  // ==================== Send Message With Attachments ====================
+
+  const handleSendWithAttachments = async (content, files) => {
+    if (editingMessage) {
+      throw new Error("Finish or cancel editing before sending a new message.");
+    }
+
+    // Prevent replying to deleted messages
+    if (replyToMessage?.isDeleted) {
+      throw new Error("Original message was deleted. Please cancel the reply.");
+    }
+
+    const currentReply = replySelection;
+
+    const result = await sendMessageWithAttachments(content, files, {
+      replyTo: replyToMessage?._id || null,
+    });
+
+    // Clear reply selection after successful send
+    setReplySelection((previous) =>
+      previous === currentReply ? null : previous,
+    );
+
+    return result;
+  };
 
   // ==================== Active Typing Users ====================
 
@@ -153,7 +445,7 @@ const ChatPage = () => {
 
     enabled: isReceiptEnabled,
 
-    membershipKey: conversation?.joinedAt || "",
+    membershipKey,
   });
 
   // ==================== Message Scroll ====================
@@ -180,12 +472,12 @@ const ChatPage = () => {
 
     enabled: isReceiptEnabled,
 
-    membershipKey: conversation?.joinedAt || "",
+    membershipKey,
   });
 
   // ==================== Composer Status ====================
 
-  const isComposerDisabled = !isMessagingEnabled;
+  const isComposerDisabled = !isMessagingEnabled || isDeleting;
 
   const getComposerDisabledReason = () => {
     if (!isConnected) {
@@ -260,12 +552,24 @@ const ChatPage = () => {
       <MessageList
         messages={messages}
         isGroup={isGroup}
+        // Loading and error
         isLoading={isMessagesLoading}
         isFetching={isMessagesFetching}
         isError={isMessagesError}
         error={messagesError}
         onRetry={refetchMessages}
+        // Permissions
         canSendMessages={canSendMessages}
+        // Message actions
+        onReply={handleReply}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+        // Message action permissions
+        canReply={isMessagingEnabled && !editingMessage}
+        canEdit={isMessagingEnabled}
+        canDelete={isMessagingEnabled}
+        // Mutation state
+        actionsDisabled={isMutating || isUploading || Boolean(deletingMessage)}
         // Scroll
         scrollRef={scrollRef}
         onScroll={handleScroll}
@@ -309,8 +613,16 @@ const ChatPage = () => {
         <MessageComposer
           key={conversationId}
           // Message actions
-          onSend={sendMessage}
-          onSendWithAttachments={sendMessageWithAttachments}
+          onSend={handleSendMessage}
+          onSendWithAttachments={handleSendWithAttachments}
+          // Reply configuration
+          replyToMessage={replyToMessage}
+          onCancelReply={handleCancelReply}
+          // Edit configuration
+          editingMessage={editingMessage}
+          onCancelEdit={handleCancelEdit}
+          onUpdateMessage={handleUpdateMessage}
+          isUpdating={isUpdating}
           // Attachment configuration
           attachmentPolicy={CHAT_ATTACHMENT_POLICY}
           // Upload state
@@ -330,6 +642,51 @@ const ChatPage = () => {
             unavailable.
           </p>
         </div>
+      )}
+
+      {/* ==================== Delete Confirmation Dialog ==================== */}
+
+      {deletingMessage && (
+        <CommonDialog
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) {
+              handleCancelDelete();
+            }
+          }}
+          title="Delete message?"
+          description="This message will be deleted for everyone."
+          closeDisabled={isDeleting}
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isDeleting}
+                onClick={handleCancelDelete}
+              >
+                Cancel
+              </Button>
+
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={isMutating || !isMessagingEnabled}
+                onClick={handleConfirmDelete}
+              >
+                {isDeleting && <Loader2 className="size-4 animate-spin" />}
+
+                {isDeleting ? "Deleting..." : "Delete"}
+              </Button>
+            </>
+          }
+        >
+          {activeDeleteError && (
+            <p role="alert" className="text-sm text-destructive">
+              {activeDeleteError}
+            </p>
+          )}
+        </CommonDialog>
       )}
     </div>
   );

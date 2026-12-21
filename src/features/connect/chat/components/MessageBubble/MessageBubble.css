@@ -1,0 +1,43 @@
+/* Hide message actions by default */
+.message-actions-visibility {
+  opacity: 0;
+  transition: opacity 150ms ease-in-out;
+}
+
+/* Remove empty action container */
+.message-actions-visibility:empty {
+  display: none;
+}
+
+/* Show actions on hover, keyboard focus or open dropdown */
+.message-hover-group:hover .message-actions-visibility,
+.message-actions-visibility:has(:focus-visible),
+.message-actions-visibility:has([data-state="open"]) {
+  opacity: 1;
+}
+
+/* Parent wrapper controls trigger visibility */
+.message-actions-visibility .message-actions-trigger,
+.message-actions-visibility [aria-haspopup="menu"] {
+  opacity: 1 !important;
+}
+
+/* Preserve disabled appearance */
+.message-actions-visibility .message-actions-trigger:disabled,
+.message-actions-visibility [aria-haspopup="menu"]:disabled {
+  opacity: 0.5 !important;
+}
+
+/* Touch devices */
+@media (hover: none) {
+  .message-actions-visibility {
+    opacity: 1;
+  }
+}
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .message-actions-visibility {
+    transition: none;
+  }
+}

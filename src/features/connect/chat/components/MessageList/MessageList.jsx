@@ -27,6 +27,17 @@ const MessageList = ({
   historyError,
   onLoadOlder,
   onRetryHistory,
+
+  // Message actions
+  onReply,
+  onEdit,
+  onDelete,
+
+  // Message action permissions
+  canReply = false,
+  canEdit = false,
+  canDelete = false,
+  actionsDisabled = false,
 }) => {
   // ==================== Derived State ====================
 
@@ -198,7 +209,20 @@ const MessageList = ({
           {/* Message List */}
           {messages.map((message) => (
             <div key={message._id} data-message-id={String(message._id)}>
-              <MessageBubble message={message} isGroup={isGroup} />
+              <MessageBubble
+                message={message}
+                isGroup={isGroup}
+                // Message actions
+                onReply={onReply}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                // Message action permissions
+                canReply={canReply}
+                canEdit={canEdit}
+                canDelete={canDelete}
+                // Mutation state
+                actionsDisabled={actionsDisabled}
+              />
             </div>
           ))}
         </div>
