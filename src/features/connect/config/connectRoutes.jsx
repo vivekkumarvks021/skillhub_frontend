@@ -17,6 +17,7 @@ import BlockedUsersPage from "../network/pages/BlockedUsersPage";
 // Chat Layout and Page
 import ChatLayout from "../chat/layouts/ChatLayout";
 import ChatPage from "../chat/pages/ChatPage";
+import { jobsRoutes } from "../jobs/jobs.route";
 
 export const connectRoutes = [
   // Feed
@@ -68,10 +69,7 @@ export const connectRoutes = [
   },
 
   // Jobs
-  {
-    path: "jobs",
-    element: <ConnectJobsPage />,
-  },
+  jobsRoutes,
 
   // Create Professional Profile
   {
