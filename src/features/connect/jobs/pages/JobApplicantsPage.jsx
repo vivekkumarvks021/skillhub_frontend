@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
+import { Download } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +15,22 @@ import { APPLICATION_STATUS_TRANSITIONS } from "../constants/jobApplication.cons
 import {
   useGetJobApplicantsQuery,
   useUpdateApplicationStatusMutation,
+  useDownloadApplicationResumeMutation,
 } from "../services/jobApi";
+
+const formatDate = (value) => {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  return date.toLocaleDateString("en-IN", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+};
 
 const JobApplicantsPage = () => {
   const { jobId } = useParams();
@@ -39,6 +55,11 @@ const JobApplicantsPage = () => {
   const [updateApplicationStatus, { isLoading: isUpdating }] =
     useUpdateApplicationStatusMutation();
 
+  const [
+    downloadApplicationResume,
+    { isLoading: isDownloading, error: downloadError, reset: resetDownload },
+  ] = useDownloadApplicationResumeMutation();
+
   const applications = data?.applications || [];
 
   const handleUpdateStatus = async () => {
@@ -56,6 +77,28 @@ const JobApplicantsPage = () => {
       setPendingUpdate(null);
     } catch (error) {
       setActionError(error?.data?.message || "Unable to update application");
+    }
+  };
+
+  const handleDownloadResume = () => {
+    if (!selectedApplication?.resume || isDownloading) return;
+
+    downloadApplicationResume({
+      jobId,
+      applicationId: selectedApplication._id,
+      fileName: selectedApplication.resume.originalName,
+    });
+  };
+
+  const handleViewApplication = (application) => {
+    resetDownload();
+    setSelectedApplication(application);
+  };
+
+  const handleCloseApplication = (open) => {
+    if (!open && !isDownloading) {
+      resetDownload();
+      setSelectedApplication(null);
     }
   };
 
@@ -114,7 +157,7 @@ const JobApplicantsPage = () => {
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
-                onClick={() => setSelectedApplication(application)}
+                onClick={() => handleViewApplication(application)}
               >
                 View Application
               </Button>
@@ -160,15 +203,15 @@ const JobApplicantsPage = () => {
       {selectedApplication && (
         <CommonDialog
           open
-          onOpenChange={(open) => {
-            if (!open) setSelectedApplication(null);
-          }}
+          onOpenChange={handleCloseApplication}
           title={selectedApplication.applicant?.name || "Candidate"}
           description={selectedApplication.professionalProfile?.headline}
+          closeDisabled={isDownloading}
         >
           <div className="space-y-4">
             <ApplicationStatusBadge status={selectedApplication.status} />
 
+            {/* Skills */}
             <div>
               <h4 className="mb-2 font-medium">Skills</h4>
 
@@ -186,6 +229,99 @@ const JobApplicantsPage = () => {
               </div>
             </div>
 
+            {/* Experience */}
+            <div className="space-y-3">
+              <h4 className="font-medium">Experience</h4>
+
+              {selectedApplication.professionalProfile?.experience?.length ? (
+                selectedApplication.professionalProfile.experience.map(
+                  (experience) => (
+                    <div
+                      key={experience._id}
+                      className="space-y-1 rounded-lg border p-3"
+                    >
+                      <h5 className="text-sm font-semibold">
+                        {experience.designation}
+                      </h5>
+
+                      <p className="text-sm">{experience.companyName}</p>
+
+                      <p className="text-xs capitalize text-muted-foreground">
+                        {experience.employmentType?.replaceAll("_", " ")}
+                      </p>
+
+                      <p className="text-xs text-muted-foreground">
+                        {formatDate(experience.startDate)} –{" "}
+                        {experience.isCurrentlyWorking
+                          ? "Present"
+                          : formatDate(experience.endDate)}
+                      </p>
+
+                      {experience.location && (
+                        <p className="text-xs text-muted-foreground">
+                          {experience.location}
+                        </p>
+                      )}
+
+                      {experience.description && (
+                        <p className="whitespace-pre-wrap text-sm">
+                          {experience.description}
+                        </p>
+                      )}
+                    </div>
+                  ),
+                )
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No experience added
+                </p>
+              )}
+            </div>
+
+            {/* Education */}
+            <div className="space-y-3">
+              <h4 className="font-medium">Education</h4>
+
+              {selectedApplication.professionalProfile?.education?.length ? (
+                selectedApplication.professionalProfile.education.map(
+                  (education) => (
+                    <div
+                      key={education._id}
+                      className="space-y-1 rounded-lg border p-3"
+                    >
+                      <h5 className="text-sm font-semibold">
+                        {education.institution}
+                      </h5>
+
+                      <p className="text-sm">
+                        {[education.degree, education.fieldOfStudy]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </p>
+
+                      <p className="text-xs text-muted-foreground">
+                        {formatDate(education.startDate)} –{" "}
+                        {education.isCurrentlyStudying
+                          ? "Present"
+                          : formatDate(education.endDate)}
+                      </p>
+
+                      {education.description && (
+                        <p className="whitespace-pre-wrap text-sm">
+                          {education.description}
+                        </p>
+                      )}
+                    </div>
+                  ),
+                )
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No education added
+                </p>
+              )}
+            </div>
+
+            {/* Cover Letter */}
             <div>
               <h4 className="mb-2 font-medium">Cover Letter</h4>
 
@@ -194,21 +330,36 @@ const JobApplicantsPage = () => {
               </p>
             </div>
 
-            <div>
-              <h4 className="mb-2 font-medium">Resume</h4>
+            {/* Resume */}
+            <div className="space-y-2">
+              <h4 className="font-medium">Resume</h4>
 
-              {selectedApplication.resumeUrl?.startsWith("https://") ? (
-                <a
-                  href={selectedApplication.resumeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-primary underline"
-                >
-                  View Resume
-                </a>
+              {selectedApplication.resume ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+                  <p className="min-w-0 break-all text-sm font-medium">
+                    {selectedApplication.resume.originalName}
+                  </p>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={isDownloading}
+                    onClick={handleDownloadResume}
+                  >
+                    <Download className="size-4" />
+
+                    {isDownloading ? "Downloading..." : "Download Resume"}
+                  </Button>
+                </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
                   Resume not attached
+                </p>
+              )}
+
+              {downloadError && (
+                <p className="text-sm text-destructive">
+                  {downloadError.data?.message || "Unable to download resume"}
                 </p>
               )}
             </div>

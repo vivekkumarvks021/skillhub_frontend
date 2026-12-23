@@ -56,11 +56,18 @@ export const jobApi = baseApi
       // ==============================
 
       applyForJob: builder.mutation({
-        query: ({ jobId, data }) => ({
-          url: `${JOB_URL}/browse/${jobId}/apply`,
-          method: "POST",
-          body: data,
-        }),
+        query: ({ jobId, data }) => {
+          const formData = new FormData();
+
+          formData.append("resume", data.resume);
+          formData.append("coverLetter", data.coverLetter || "");
+
+          return {
+            url: `${JOB_URL}/browse/${jobId}/apply`,
+            method: "POST",
+            body: formData,
+          };
+        },
 
         invalidatesTags: (result, error, { jobId }) => [
           { type: "Job", id: jobId },
@@ -238,6 +245,53 @@ export const jobApi = baseApi
           { type: "JobApplication", id: "MY_APPLICATIONS" },
         ],
       }),
+
+      downloadApplicationResume: builder.mutation({
+        queryFn: async (
+          { jobId, applicationId, fileName },
+          _api,
+          _extraOptions,
+          baseQuery,
+        ) => {
+          const result = await baseQuery({
+            url: `${JOB_URL}/${jobId}/applications/${applicationId}/resume`,
+            method: "GET",
+
+            responseHandler: async (response) => {
+              if (response.ok) {
+                return response.blob();
+              }
+
+              return response.json().catch(() => ({
+                message: "Unable to download resume",
+              }));
+            },
+          });
+
+          if (result.error) {
+            return { error: result.error };
+          }
+
+          const objectUrl = URL.createObjectURL(result.data);
+
+          const link = document.createElement("a");
+
+          link.href = objectUrl;
+          link.download = fileName || "resume.pdf";
+
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+
+          setTimeout(() => {
+            URL.revokeObjectURL(objectUrl);
+          }, 1000);
+
+          return {
+            data: { success: true },
+          };
+        },
+      }),
     }),
 
     overrideExisting: false,
@@ -268,4 +322,5 @@ export const {
   // Applicant Management
   useGetJobApplicantsQuery,
   useUpdateApplicationStatusMutation,
+  useDownloadApplicationResumeMutation,
 } = jobApi;

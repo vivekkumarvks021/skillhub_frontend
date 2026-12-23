@@ -15,15 +15,25 @@ const ApplyJobDialog = ({ job, open, onOpenChange }) => {
     register,
     handleSubmit,
     setError,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(jobApplicationSchema),
 
     defaultValues: {
-      resumeUrl: "",
       coverLetter: "",
     },
   });
+
+  const handleOpenChange = (nextOpen) => {
+    if (!nextOpen) {
+      if (isSubmitting) return;
+
+      reset();
+    }
+
+    onOpenChange(nextOpen);
+  };
 
   const onSubmit = async (values) => {
     try {
@@ -32,6 +42,7 @@ const ApplyJobDialog = ({ job, open, onOpenChange }) => {
         data: values,
       }).unwrap();
 
+      reset();
       onOpenChange(false);
     } catch (error) {
       setError("root.server", {
@@ -43,7 +54,7 @@ const ApplyJobDialog = ({ job, open, onOpenChange }) => {
   return (
     <CommonDialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
       title="Apply for Job"
       description={`${job.title} at ${job.company?.name || "Company"}`}
       closeDisabled={isSubmitting}
@@ -52,7 +63,7 @@ const ApplyJobDialog = ({ job, open, onOpenChange }) => {
           <Button
             variant="outline"
             disabled={isSubmitting}
-            onClick={() => onOpenChange(false)}
+            onClick={() => handleOpenChange(false)}
           >
             Cancel
           </Button>
@@ -73,21 +84,24 @@ const ApplyJobDialog = ({ job, open, onOpenChange }) => {
         className="space-y-4"
       >
         <div className="space-y-2">
-          <label htmlFor="resumeUrl" className="text-sm font-medium">
-            Resume URL (Optional)
+          <label htmlFor="resume" className="text-sm font-medium">
+            Resume <span className="text-destructive">*</span>
           </label>
 
           <Input
-            id="resumeUrl"
-            type="url"
-            placeholder="https://example.com/resume.pdf"
-            {...register("resumeUrl")}
+            id="resume"
+            type="file"
+            accept=".pdf,application/pdf"
+            disabled={isSubmitting}
+            {...register("resume")}
           />
 
-          {errors.resumeUrl && (
-            <p className="text-xs text-destructive">
-              {errors.resumeUrl.message}
-            </p>
+          <p className="text-xs text-muted-foreground">
+            PDF only. Maximum file size: 5 MB.
+          </p>
+
+          {errors.resume && (
+            <p className="text-xs text-destructive">{errors.resume.message}</p>
           )}
         </div>
 
@@ -99,6 +113,7 @@ const ApplyJobDialog = ({ job, open, onOpenChange }) => {
           <textarea
             id="coverLetter"
             rows={5}
+            disabled={isSubmitting}
             placeholder="Tell the employer why you are a good fit for this role..."
             className="w-full rounded-md border bg-background p-3 text-sm"
             {...register("coverLetter")}
