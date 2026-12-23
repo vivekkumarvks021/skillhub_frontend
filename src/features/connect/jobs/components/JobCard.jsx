@@ -1,72 +1,100 @@
 import { Building2, MapPin, BriefcaseBusiness } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { cn } from "cn";
 
 import JobSaveButton from "./JobSaveButton";
+import JobApplyButton from "./JobApplyButton";
 
-const JobCard = ({ job, isSelected, onSelect }) => {
+const JobCard = ({ job, isSelected = false, onSelect }) => {
   return (
     <article
       className={cn(
-        "flex items-start gap-2 rounded-lg border p-4",
+        "flex flex-col gap-3 rounded-lg border p-4 transition-colors",
         isSelected ? "border-primary bg-primary/5" : "hover:border-primary/50",
       )}
     >
-      <button
-        type="button"
-        className="flex min-w-0 flex-1 flex-col gap-3 text-left"
-        onClick={() => onSelect(job._id)}
-      >
-        <div className="flex items-center gap-3">
-          {job.company?.logoUrl ? (
-            <img
-              src={job.company.logoUrl}
-              alt={job.company.name}
-              className="size-10 rounded-md object-contain"
-            />
-          ) : (
-            <div className="flex size-10 items-center justify-center rounded-md bg-muted">
-              <Building2 className="size-5" />
-            </div>
+      {/* Job Information and Save Button */}
+      <div className="flex items-start gap-2">
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 flex-col gap-3 text-left"
+          onClick={() => onSelect?.(job._id)}
+        >
+          {/* Company and Job Title */}
+          <span className="flex items-center gap-3">
+            {job.company?.logoUrl ? (
+              <img
+                src={job.company.logoUrl}
+                alt={job.company.name}
+                className="size-10 shrink-0 rounded-md object-contain"
+              />
+            ) : (
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted">
+                <Building2 className="size-5" />
+              </span>
+            )}
+
+            <span className="min-w-0">
+              <span className="block font-semibold">{job.title}</span>
+
+              <span className="block text-sm text-muted-foreground">
+                {job.company?.name}
+              </span>
+            </span>
+          </span>
+
+          {/* Location and Experience */}
+          <span className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <MapPin className="size-4" />
+              {job.location || "Remote"}
+            </span>
+
+            {job.experience && (
+              <span className="flex items-center gap-1">
+                <BriefcaseBusiness className="size-4" />
+                {job.experience.min}-{job.experience.max} years
+              </span>
+            )}
+          </span>
+
+          {/* Employment Type and Work Mode */}
+          <span className="flex flex-wrap gap-2">
+            <Badge variant="secondary" className="capitalize">
+              {job.employmentType.replaceAll("_", " ")}
+            </Badge>
+
+            <Badge variant="secondary" className="capitalize">
+              {job.workMode}
+            </Badge>
+          </span>
+
+          {/* Salary */}
+          {job.salary?.isDisclosed && (
+            <span className="text-sm font-medium">
+              ₹{job.salary.min / 100000} - {job.salary.max / 100000} LPA
+            </span>
           )}
+        </button>
 
-          <div className="min-w-0">
-            <h3 className="font-semibold">{job.title}</h3>
-            <p className="text-sm text-muted-foreground">{job.company?.name}</p>
-          </div>
-        </div>
+        {/* Save / Unsave Job */}
+        <JobSaveButton jobId={job._id} isSaved={Boolean(job.isSaved)} />
+      </div>
 
-        <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1">
-            <MapPin className="size-4" />
-            {job.location || "Remote"}
-          </span>
+      {/* Job Actions */}
+      <div className="flex items-center gap-2 border-t pt-3">
+        <Button
+          variant="outline"
+          className="flex-1"
+          onClick={() => onSelect?.(job._id)}
+        >
+          View Details
+        </Button>
 
-          <span className="flex items-center gap-1">
-            <BriefcaseBusiness className="size-4" />
-            {job.experience.min}-{job.experience.max} years
-          </span>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="secondary" className="capitalize">
-            {job.employmentType.replaceAll("_", " ")}
-          </Badge>
-
-          <Badge variant="secondary" className="capitalize">
-            {job.workMode}
-          </Badge>
-        </div>
-
-        {job.hasApplied && (
-          <Badge variant="outline" className="w-fit capitalize">
-            {job.applicationStatus.replaceAll("_", " ")}
-          </Badge>
-        )}
-      </button>
-
-      <JobSaveButton jobId={job._id} isSaved={job.isSaved} />
+        <JobApplyButton job={job} className="flex-1" />
+      </div>
     </article>
   );
 };
